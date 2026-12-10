@@ -1,5 +1,6 @@
 package dev.pavel.booking.booking
 
+import dev.pavel.booking.audit.AuditService
 import dev.pavel.booking.common.PageResponse
 import org.springframework.data.domain.PageRequest
 import org.springframework.data.domain.Sort
@@ -15,21 +16,29 @@ import java.util.UUID
 @Service
 class BookingService(
     private val repository: BookingRepository,
+    private val roomRepository: RoomRepository,
+    private val audit: AuditService,
 ) {
 
     @Transactional
     fun create(request: CreateBookingRequest): Booking {
+        val room = roomRepository.findByIdOrNull(request.roomId) ?: throw RoomNotFoundException(request.roomId)
         val booking = Booking(
             id = UUID.randomUUID(),            // id назначает сервер, а не клиент
             guestName = request.guestName,
-            roomId = request.roomId,
+            room = room,
             checkIn = request.checkIn,
             checkOut = request.checkOut,
             guests = request.guests,
             status = BookingStatus.PENDING,    // новая бронь всегда ждёт подтверждения
             createdAt = Instant.now(),
         )
-        return repository.save(booking)
+        val saved = repository.save(booking)
+        audit.log("Создана бронь ${saved.id}")
+        // ЛАБОРАТОРИЯ propagation (временно, удалим после эксперимента): сбой ПОСЛЕ записи аудита.
+        // IllegalStateException — RuntimeException, поэтому Spring откатит транзакцию create().
+        if (request.guestName == "fail") throw IllegalStateException("Лабораторный сбой после аудита")
+        return saved
     }
 
     // Страница броней с сортировкой. С дня 5 сортирует и режет база: ORDER BY ... OFFSET ... FETCH FIRST ... ROWS ONLY,

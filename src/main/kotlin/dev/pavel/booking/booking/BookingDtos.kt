@@ -35,6 +35,7 @@ data class BookingResponse(
     val id: UUID,
     val guestName: String,
     val roomId: String,
+    val roomName: String,
     val checkIn: LocalDate,
     val checkOut: LocalDate,
     val guests: Int,
@@ -46,7 +47,8 @@ data class BookingResponse(
 fun Booking.toResponse() = BookingResponse(
     id = id,
     guestName = guestName,
-    roomId = roomId,
+    roomId = room.id,
+    roomName = room.name,   // обращение к LAZY-связи: вне транзакции упадёт LazyInitializationException
     checkIn = checkIn,
     checkOut = checkOut,
     guests = guests,

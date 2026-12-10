@@ -1,6 +1,7 @@
 package dev.pavel.booking.common
 
 import dev.pavel.booking.booking.BookingNotFoundException
+import dev.pavel.booking.booking.RoomNotFoundException
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -66,6 +67,14 @@ class GlobalExceptionHandler : ResponseEntityExceptionHandler() {
     fun handleNotFound(ex: BookingNotFoundException): ProblemDetail {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.message ?: "Не найдено").apply {
             title = "Бронь не найдена"
+        }
+    }
+
+    // День 5. Бронь на несуществующий номер -> 404.
+    @ExceptionHandler(RoomNotFoundException::class)
+    fun handleRoomNotFound(ex: RoomNotFoundException): ProblemDetail {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.message ?: "Не найдено").apply {
+            title = "Номер не найден"
         }
     }
 

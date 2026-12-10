@@ -32,6 +32,7 @@ logging:
   level:
     org.hibernate.SQL: DEBUG                 # сами запросы
     org.hibernate.orm.jdbc.bind: TRACE       # значения параметров вместо «?»
+    org.springframework.orm.jpa.JpaTransactionManager: DEBUG   # где открылась, присоединилась, закоммитилась транзакция
 
 # Наши собственные настройки. Имя раздела (booking) придумываем сами.
 booking:

@@ -1,6 +1,6 @@
 # Прогресс и как продолжить
 
-Обновлено: 2026-10-31. Полный план по дням — в [learning-plan.md](learning-plan.md).
+Обновлено: 2026-12-10. Полный план по дням — в [learning-plan.md](learning-plan.md).
 Доска с живым прогрессом: https://claude.ai/artifact/AdexrCZWNdHTP4vjjRhS3D (открывается с любого устройства под тем же аккаунтом claude.ai).
 
 ## Где остановились
@@ -16,13 +16,26 @@
   запуском: `docker exec booking-postgres psql -U booking -d booking -c "drop table if exists lab_bookings, accounts;"`.
   Файлы из `db/migration` руками не запускать — их выполняет только Flyway.
 
-**Следующее — шаг 2.6, три загадки в логе SQL** (запустить приложение, повторить вызовы в Swagger, ответить своими словами):
-1. POST: почему перед `insert` идёт `select ... where id=?` и два способа починить (подсказка: правило isNew);
-2. DELETE даёт три запроса (`count`, `select`, `delete`) — откуда каждый;
-3. в списке нет `select count(*)` — почему (создать броней больше, чем `size`, и посмотреть снова).
+Дальше по дню 5 (сделано 2026-11-05, попало в git 2026-12-10):
+- шаг 2.6 — SELECT перед INSERT починен: `@Version var version: Long? = null` + миграция `V2__add_booking_version.sql`.
+  Теперь Spring Data видит `id` заполненным, но версию `null` → `persist` вместо `merge` → лишнего `select` нет.
+  Второй способ (`Persistable`) не применяли.
+- шаг 3 (частично) — `Room` + `V3__create_rooms.sql` (таблица `rooms`, FK `bookings.room_id → rooms.id`),
+  `RoomRepository`, в `Booking` вместо `roomId: String` стало `@ManyToOne(fetch = LAZY) val room: Room`,
+  в `BookingResponse` добавлен `roomName`. N+1 на списке закрыт `@EntityGraph(attributePaths = ["room"])`
+  на переопределённом `findAll(pageable)`.
+- шаг 4 (лаборатория готова, эксперимент НЕ сделан) — `audit/AuditLog.kt`, `audit/AuditService.kt` с
+  `@Transactional(propagation = REQUIRED)` и TODO внутри, `V4__create_audit_log.sql` (применится при следующем старте),
+  в `BookingService.create` временный `if (guestName == "fail") throw`.
+- шаг 5 (частично) — `@Version` в сущности есть, сценарий двойной брони ещё не проверялся.
+- сущность `User` не делали: авторизации и пользователей пока нет, отложено до дня про безопасность.
 
-Дальше по плану дня 5: починить SELECT перед INSERT (nullable `@Version` или `Persistable`) → связи Room/User и N+1
-(JOIN FETCH / `@EntityGraph`) → propagation REQUIRED vs REQUIRES_NEW → `@Version` и двойная бронь → мини-собес → README/progress/доска.
+**Следующее (точка остановки 2026-11-05):**
+1. Эксперимент propagation: POST с `guestName = "fail"` при `REQUIRED` → записи в `audit_log` нет (откат общий);
+   поменять на `REQUIRES_NEW` → запись остаётся. В логе `JpaTransactionManager` сравнить
+   «Participating in existing transaction» и «Suspending current transaction, creating new transaction».
+2. Двойная бронь на один номер через `@Version` → 409 Conflict, а не 500 (`ObjectOptimisticLockingFailureException`).
+3. Мини-собес по дню 5, потом README/доска/эта строка.
 
 Итоги дня 4:
 - Postgres 18 в Docker (`compose.yaml`). Если после сбоя Docker база не отвечает — `docker compose up -d`
