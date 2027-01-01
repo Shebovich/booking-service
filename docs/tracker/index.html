@@ -167,6 +167,46 @@ html[data-theme="light"] .day.current .day-num{color:#fff}
 .sep{border:0;border-top:1px solid var(--line);margin:16px 0}
 code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
 
+/* ---------- сегодня ---------- */
+.today-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.today-head h1{font-size:23px}
+.today-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.tcard{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.tcard.wide{grid-column:1/-1}
+.tcard h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--fg3);margin:0 0 10px;font-family:var(--sans)}
+.tcard h2{font-size:19px;margin:0 0 8px}
+.tcard p{margin:0 0 8px;font-size:14px;color:var(--fg2)}
+.session-kicker{font-size:12px;color:var(--accent);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.session-task{font-family:var(--serif);font-size:16.5px;line-height:1.6;color:var(--fg);margin:0 0 12px}
+.session-links{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+.session-done{border-color:var(--good)}
+.session-done .session-kicker{color:var(--good)}
+.overdue{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.overdue-item{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;font-size:13.5px;color:var(--fg2)}
+.overdue-item b{color:var(--fg)}
+.overdue-item .btn{margin-left:auto}
+.streak{display:flex;align-items:baseline;gap:8px;margin:2px 0 10px}
+.streak b{font-size:34px;line-height:1}
+.streak span{font-size:12.5px;color:var(--fg3)}
+.rv{border-top:1px dashed var(--line);padding:9px 0}
+.rv:first-child{border-top:0;padding-top:0}
+.rv-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.rv-head b{color:var(--fg)}
+.rv-head .btn{margin-left:auto}
+.rv-qs{margin:9px 0 4px;padding:10px 12px;background:var(--bg3);border:1px solid var(--line);border-radius:9px}
+.rv-qs ol{margin:0 0 8px;padding-left:20px;font-size:14px;color:var(--fg2)}
+.rv-qs li{margin:4px 0}
+.rv-qs .row{display:flex;gap:8px;flex-wrap:wrap}
+.up-list{list-style:none;margin:0;padding:0}
+.up-list li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px;color:var(--fg2)}
+.up-list li:last-child{border-bottom:0}
+.up-list li.today{color:var(--fg)}
+.up-list li.today b{color:var(--accent)}
+.up-list .dt{flex:none;width:58px;color:var(--fg3);font-size:12.5px;font-variant-numeric:tabular-nums}
+.up-list .ok{color:var(--good);font-size:12px}
+.checkin-area{width:100%;min-height:74px;resize:vertical;background:var(--bg3);border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--fg);font-family:var(--serif);font-size:14.5px}
+@media (max-width:760px){.today-grid{grid-template-columns:1fr}}
+
 @media (max-width:640px){
   .hero{padding:16px;gap:14px}
   .ring-wrap,.ring{width:96px;height:96px}
@@ -189,7 +229,8 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px s
 <header class="top">
   <div class="brand"><i></i>Android → Backend</div>
   <nav>
-    <button class="tab active" data-view="plan">План</button>
+    <button class="tab active" data-view="today">Сегодня</button>
+    <button class="tab" data-view="plan">План</button>
     <button class="tab" data-view="notes">Заметки</button>
     <button class="tab" data-view="stats">Статистика</button>
   </nav>
@@ -201,8 +242,25 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px s
 </header>
 
 <main>
+  <!-- ============ СЕГОДНЯ ============ -->
+  <section id="view-today">
+    <div class="today-head">
+      <h1 id="todayTitle">Сегодня</h1>
+      <span class="chip" id="todayCountdown"></span>
+    </div>
+    <div class="today-grid">
+      <div class="tcard wide" id="tSession"></div>
+      <div class="tcard" id="tStreak"></div>
+      <div class="tcard" id="tCheckin"></div>
+      <div class="tcard wide" id="tReview"></div>
+      <div class="tcard wide" id="tUpcoming"></div>
+    </div>
+    <p class="hint" style="margin-top:16px">Порядок на день: 5 минут повторения → 15 минут нового → 5 минут записать вопрос или итог.
+      Пропустил день — не начинай заново: открой «Сегодня», долг покажется в карточке занятия.</p>
+  </section>
+
   <!-- ============ ПЛАН ============ -->
-  <section id="view-plan">
+  <section id="view-plan" hidden>
     <div class="hero">
       <div class="ring-wrap">
         <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
@@ -265,6 +323,54 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px s
   var STATE_KEY = 'bt.state';
   var NOTES_KEY = 'bs.notes';
   var THEME_KEY = 'bs.theme';
+  var MOCK_DATE = '2027-01-31';
+  var INTERVALS = [1, 3, 7, 14, 30];
+  /* Расписание рестарта и следующих трёх недель. 25 минут в день, будни.
+     ch — глава книги (якорь), day — день из learning-plan.md. */
+  var SCHEDULE = [
+    { d:'2027-01-04', title:'Рестарт 1/5: Spring Boot', ch:'ch2', day:1,
+      task:'Глава 2 «Spring Boot: как приложение поднимается» и вопросы в конце. Вслух: что делает @SpringBootApplication, как автоконфигурация решает, что включить, кто поднимает Tomcat.' },
+    { d:'2027-01-05', title:'Рестарт 2/5: контейнер бинов', ch:'ch3', day:2,
+      task:'Глава 3 «Контейнер бинов» и вопросы. Вслух: жизненный цикл бина, почему this.method() не проходит через прокси, JDK proxy против CGLIB.' },
+    { d:'2027-01-06', title:'Рестарт 3/5: HTTP и Spring MVC', ch:'ch4', day:3,
+      task:'Глава 4 «HTTP и Spring MVC». Проговори цепочку запроса на своём BookingController и назови, какой статус за что отвечает (400/404/409).' },
+    { d:'2027-01-07', title:'Рестарт 4/5: PostgreSQL', ch:'ch5', day:4,
+      task:'Глава 5 «PostgreSQL». Запусти один EXPLAIN на своей базе и объясни план вслух. Повтори селективность, составной индекс, уровни изоляции, lost update.' },
+    { d:'2027-01-08', title:'Рестарт 5/5: JPA и закрыть день 5', ch:'ch6', day:5,
+      task:'Глава 6 «JPA и Hibernate». Доделай день 5: REQUIRES_NEW для аудита и 409 на конфликт @Version. В конце — мини-тест: 10 вопросов из карточек.' },
+    { d:'2027-01-11', title:'День 6: тесты, JUnit 5 и MockK', day:6,
+      task:'Юнит-тест BookingService на MockK: успешное создание и 404 на несуществующий номер. Тест без Spring.' },
+    { d:'2027-01-12', title:'День 6: Testcontainers', day:6,
+      task:'Интеграционный тест на Postgres в Testcontainers: бронь сохраняется, Flyway применил схему.' },
+    { d:'2027-01-13', title:'День 6: тесты ошибок', day:6,
+      task:'Тесты на 404, 400 (валидация) и 409 (двойная бронь). Прогони все тесты, поправь, что красное.' },
+    { d:'2027-01-14', title:'День 7: ревью спринта 1', day:7,
+      task:'Ответь вслух на вопросы дней 1–5 (они в карточках дней). Выпиши 3 слабых места в заметки.' },
+    { d:'2027-01-15', title:'День 7: мини-собес', day:7,
+      task:'Мини-собес 40 минут по Spring, JPA и SQL. Напиши мне «готов к мини-собесу» — задам вопросы по одному.' },
+    { d:'2027-01-18', title:'День 8: Docker', day:8,
+      task:'Dockerfile для booking-service: multi-stage сборка, запуск jar.' },
+    { d:'2027-01-19', title:'День 8: Docker Compose', day:8,
+      task:'Сервис и Postgres в одном docker compose: поднять, проверить health, посмотреть логи.' },
+    { d:'2027-01-20', title:'День 9: Kafka, теория', day:9,
+      task:'Топики, партиции, offsets, консьюмер-группы. Ответь: что такое rebalance и at-least-once.' },
+    { d:'2027-01-21', title:'День 9: Kafka, гарантии', day:9,
+      task:'Идемпотентный консьюмер, ключ сообщения, порядок в партиции. Запиши 3 вопроса в заметки.' },
+    { d:'2027-01-22', title:'Повторение недели', day:null,
+      task:'10 вопросов из книги по дням 1–5 и закрыть долги в плане. Нового материала сегодня нет.' },
+    { d:'2027-01-25', title:'День 10: Spring Kafka', day:10,
+      task:'Продюсер в booking-service: событие BookingCreated уходит в топик.' },
+    { d:'2027-01-26', title:'День 10: консьюмер', day:10,
+      task:'notification-service: консьюмер слушает топик и пишет в лог и в БД.' },
+    { d:'2027-01-27', title:'День 11: паттерны', day:11,
+      task:'Outbox, saga, идемпотентность. Объясни, какую проблему решает outbox и почему без него теряются события.' },
+    { d:'2027-01-28', title:'День 11: outbox в коде', day:11,
+      task:'Таблица outbox + запись в неё в той же транзакции, что и бронь.' },
+    { d:'2027-01-29', title:'Итог спринта 2', day:null,
+      task:'10 вопросов по спринту 2 и чек-лист. Оцени себя честно: что не смог объяснить.' },
+    { d:'2027-01-31', title:'Чекпоинт: большой mock-собес', day:null,
+      task:'60 минут вопросов по Spring, JPA, SQL, Kafka плюс задача на проектирование. Напиши «готов к чекпоинту» — начнём.' }
+  ];
 
   /* ---------------- утилиты ---------------- */
   function esc(s){
@@ -298,7 +404,7 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px s
 
   /* ---------------- состояние ---------------- */
   function defaultState(){
-    var s = { v: 1, days: {} };
+    var s = { v: 1, days: {}, sessions: {}, activity: [], reviews: {}, checkins: {} };
     PLAN.days.forEach(function(d){
       s.days[d.n] = {
         tasks: d.tasks.map(function(t){ return !!t.done; }),
@@ -328,14 +434,27 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px s
         if (Array.isArray(src.custom)) cur.custom = src.custom;
       });
     }
+    if (saved){
+      if (saved.sessions && typeof saved.sessions === 'object') s.sessions = saved.sessions;
+      if (Array.isArray(saved.activity)) s.activity = saved.activity;
+      if (saved.reviews && typeof saved.reviews === 'object') s.reviews = saved.reviews;
+      if (saved.checkins && typeof saved.checkins === 'object') s.checkins = saved.checkins;
+    }
     return s;
   }
   var state = loadState();
+  seedReviews();
   var openDays = {};
-  var UI = { view:'plan', search:'', filter:'all', notesOpenOnly:false };
+  var UI = { view:'today', search:'', filter:'all', notesOpenOnly:false };
 
-  function saveState(){
+  function persist(){
     try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch(e){}
+  }
+  function saveState(){
+    var t = todayISO();
+    if (!Array.isArray(state.activity)) state.activity = [];
+    if (state.activity.indexOf(t) === -1) state.activity.push(t);
+    persist();
   }
   function loadNotes(){
     try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); } catch(e){ return []; }
@@ -623,6 +742,7 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px s
       var st = dayState(d);
       st.done = !st.done;
       if (st.done && !st.doneAt) st.doneAt = todayISO();
+      if (st.done) ensureReview(d, addDays(todayISO(), 1));
       if (!st.done) delete st.doneAt;
       saveState(); renderPlan(); renderHero(); return;
     }
@@ -794,15 +914,250 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px s
     }
   }
 
+  /* ---------------- «Сегодня»: расписание, ритм, повторение ---------------- */
+  function isoOf(d){
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function dateFromISO(iso){ return new Date(iso + 'T00:00:00'); }
+  function addDays(iso, n){
+    var d = dateFromISO(iso);
+    d.setDate(d.getDate() + n);
+    return isoOf(d);
+  }
+  function isWeekend(iso){
+    var dow = dateFromISO(iso).getDay();
+    return dow === 0 || dow === 6;
+  }
+  function weekdayShort(iso){
+    try { return dateFromISO(iso).toLocaleDateString('ru-RU', {weekday:'short'}); } catch(e){ return ''; }
+  }
+  function weekdayLong(iso){
+    try { return dateFromISO(iso).toLocaleDateString('ru-RU', {weekday:'long'}); } catch(e){ return ''; }
+  }
+  function fmtDM(iso){
+    try { return dateFromISO(iso).toLocaleDateString('ru-RU', {day:'numeric', month:'long'}); } catch(e){ return iso; }
+  }
+  function weekKey(iso){
+    var d = dateFromISO(iso);
+    var dow = d.getDay();
+    d.setDate(d.getDate() + (dow === 0 ? -6 : 1 - dow));
+    return isoOf(d);
+  }
+  function ensureReview(n, due){
+    var key = String(n);
+    if (!state.reviews[key]) state.reviews[key] = { due: due || todayISO(), step: 0 };
+  }
+  function seedReviews(){
+    if (!state.reviews) state.reviews = {};
+    PLAN.days.forEach(function(d){
+      if (dayState(d.n).done && d.questions.length) ensureReview(d.n);
+    });
+  }
+  function sessionByDate(iso){
+    return SCHEDULE.filter(function(s){ return s.d === iso; })[0] || null;
+  }
+  function currentStreak(){
+    var act = {};
+    (state.activity || []).forEach(function(d){ act[d] = 1; });
+    var d = new Date();
+    var iso = isoOf(d);
+    var streak = 0;
+    if (!isWeekend(iso) && !act[iso]) d.setDate(d.getDate() - 1);
+    for (var i = 0; i < 500; i++){
+      iso = isoOf(d);
+      if (!isWeekend(iso)){
+        if (act[iso]) streak++;
+        else break;
+      }
+      d.setDate(d.getDate() - 1);
+    }
+    return streak;
+  }
+  function advanceReview(n, ok){
+    var key = String(n);
+    var r = state.reviews[key] || { due: todayISO(), step: 0 };
+    if (ok) r.step = Math.min((r.step || 0) + 1, INTERVALS.length - 1);
+    else r.step = 0;
+    r.due = addDays(todayISO(), INTERVALS[r.step]);
+    r.last = todayISO();
+    state.reviews[key] = r;
+    saveState();
+  }
+  function openDayFromToday(n){
+    UI.view = 'plan';
+    showView('plan');
+    openDays[n] = true;
+    renderPlan();
+    var el = document.getElementById('day-' + n);
+    if (el) el.scrollIntoView({block:'start'});
+  }
+
+  function renderToday(){
+    var today = todayISO();
+    document.getElementById('todayTitle').textContent =
+      'Сегодня · ' + fmtDM(today) + ', ' + weekdayLong(today);
+    var left = Math.ceil((dateFromISO(MOCK_DATE) - dateFromISO(today)) / 86400000);
+    document.getElementById('todayCountdown').textContent = left >= 0
+      ? 'до чекпоинта ' + left + ' дн. · ' + fmtDM(MOCK_DATE)
+      : 'чекпоинт ' + fmtDM(MOCK_DATE) + ' позади';
+
+    /* 1. Занятие дня + долги */
+    var box = document.getElementById('tSession');
+    var s = sessionByDate(today);
+    var done = !!(state.sessions[today] && state.sessions[today].done);
+    var h = '';
+    if (!s){
+      if (isWeekend(today)) h += '<h3>Занятие</h3><h2>Выходной</h2><p>Отдыхай. Если хочется — 5 минут повторения ниже, план от этого не сгорает.</p>';
+      else h += '<h3>Занятие</h3><h2>Пауза в расписании</h2><p>Расписание рестарта идёт с 4 по 31 января. Сейчас свободные дни; можно повторить вопросы ниже или закрыть долги.</p>';
+    } else {
+      h += '<h3>' + (done ? 'Занятие выполнено' : 'Занятие дня') + '</h3>';
+      h += '<div class="session-kicker">' + esc(fmtDM(s.d)) + ' · 25 минут · ' + (isWeekend(s.d) ? 'чекпоинт' : 'будний день') + '</div>';
+      h += '<h2>' + esc(s.title) + '</h2>';
+      h += '<p class="session-task">' + esc(s.task) + '</p>';
+      h += '<div class="session-links">';
+      if (s.ch) h += '<a class="btn" href="../theory/book.html#' + esc(s.ch) + '" target="_blank" rel="noopener">Глава книги</a>';
+      if (s.day) h += '<button class="btn" data-todayday="' + s.day + '">День ' + s.day + ' в плане</button>';
+      h += '</div>';
+      h += '<div class="day-actions"><button class="btn' + (done ? '' : ' primary') + '" data-session="' + esc(today) + '">' +
+           (done ? 'Снять отметку' : 'Отметить занятие выполненным') + '</button></div>';
+    }
+    var overdue = SCHEDULE.filter(function(x){
+      return x.d < today && !(state.sessions[x.d] && state.sessions[x.d].done);
+    });
+    if (overdue.length){
+      h += '<div class="overdue"><h3>Долг</h3>';
+      overdue.slice(-6).forEach(function(x){
+        h += '<div class="overdue-item"><span>' + esc(fmtDM(x.d)) + ' — <b>' + esc(x.title) + '</b></span>' +
+             '<button class="btn small" data-session="' + esc(x.d) + '">Сделано</button></div>';
+      });
+      if (overdue.length > 6) h += '<div class="overdue-item"><span class="muted">…и ещё ' + (overdue.length - 6) + ' раньше</span></div>';
+      h += '</div>';
+    }
+    box.innerHTML = h;
+
+    /* 2. Ритм */
+    var streak = currentStreak();
+    var active = (state.activity || []).indexOf(today) !== -1;
+    var wk = weekKey(today);
+    var actWeek = (state.activity || []).filter(function(d){
+      return d >= wk && d <= today && !isWeekend(d);
+    }).length;
+    document.getElementById('tStreak').innerHTML =
+      '<h3>Ритм</h3>' +
+      '<div class="streak"><b>' + streak + '</b><span>рабочих дней подряд</span></div>' +
+      '<p class="muted">На этой неделе: ' + actWeek + ' из 5 будних. Сегодня: ' +
+        (active ? '<span style="color:var(--good)">зачтено</span>' : 'не отмечено') + '.</p>' +
+      '<p class="muted">Минимум на день — 5 минут: один вопрос вслух или одна заметка. День засчитан, серия продолжается.</p>' +
+      '<button class="btn" data-minimal="1"' + (active ? ' disabled' : '') + '>' +
+        (active ? 'Минимум засчитан' : 'Сделал минимум (5 мин)') + '</button>';
+
+    /* 3. Повторение */
+    var due = PLAN.days.filter(function(d){
+      var r = state.reviews[String(d.n)];
+      return r && r.due <= today && d.questions.length;
+    });
+    var rh = '<h3>Повторение · 5 минут</h3>';
+    if (!due.length){
+      rh += '<p class="muted">Сегодня повторять нечего. Вопросы встанут в очередь после закрытого дня или по сроку (1 → 3 → 7 → 14 → 30 дней).</p>';
+    } else {
+      due.forEach(function(d){
+        rh += '<div class="rv"><div class="rv-head"><b>День ' + d.n + '</b>' +
+              '<span class="muted">' + esc(d.title) + '</span>' +
+              '<button class="btn small" data-rvshow="' + d.n + '">Вопросы (' + d.questions.length + ')</button>' +
+              '<button class="btn small" data-rvok="' + d.n + '">Помню</button>' +
+              '<button class="btn small" data-rvbad="' + d.n + '">Забыл</button></div>' +
+              '<div class="rv-qs" data-rvqs="' + d.n + '" hidden><ol>' +
+              d.questions.map(function(q){ return '<li>' + esc(q) + '</li>'; }).join('') +
+              '</ol></div></div>';
+      });
+    }
+    document.getElementById('tReview').innerHTML = rh;
+
+    /* 4. Итог недели */
+    var c = state.checkins[wk] || { text: '' };
+    document.getElementById('tCheckin').innerHTML =
+      '<h3>Итог недели</h3>' +
+      '<p class="muted">Три строки: что сделал, что не понял, что на следующей неделе.</p>' +
+      '<textarea class="checkin-area" data-checkin="' + esc(wk) + '" placeholder="…">' + esc(c.text) + '</textarea>' +
+      '<div class="row" style="margin-top:8px"><button class="btn small" data-checkinsave="' + esc(wk) + '">Сохранить</button>' +
+      '<span class="muted" id="checkinStatus">' + (c.at ? 'сохранено ' + String(c.at).slice(0,10) : '') + '</span></div>';
+
+    /* 5. Дальше */
+    var next = SCHEDULE.filter(function(x){ return x.d >= today; }).slice(0, 6);
+    var uh = '<h3>Дальше</h3>';
+    if (!next.length){
+      uh += '<p class="muted">Расписание до 31 января пройдено. Дальше — практика по дням 12+ из плана.</p>';
+    } else {
+      uh += '<ul class="up-list">';
+      next.forEach(function(x){
+        var dn = state.sessions[x.d] && state.sessions[x.d].done;
+        uh += '<li class="' + (x.d === today ? 'today' : '') + '">' +
+              '<span class="dt">' + esc(weekdayShort(x.d) + ' ' + x.d.slice(8,10) + '.' + x.d.slice(5,7)) + '</span>' +
+              '<span>' + (x.d === today ? '<b>' + esc(x.title) + '</b>' : esc(x.title)) + '</span>' +
+              (dn ? '<span class="ok">✓ сделано</span>' : '') + '</li>';
+      });
+      uh += '</ul>';
+    }
+    uh += '<p class="muted" style="margin-top:10px">Чекпоинт ' + esc(fmtDM(MOCK_DATE)) +
+          ' — большой mock-собес: Spring, JPA, SQL, Kafka плюс проектирование.</p>';
+    document.getElementById('tUpcoming').innerHTML = uh;
+  }
+
+  var todayBox = document.getElementById('view-today');
+  var checkinTimer = null;
+  todayBox.addEventListener('click', function(e){
+    var t = e.target;
+    var ses = t.closest ? t.closest('[data-session]') : null;
+    if (ses){
+      var d = ses.getAttribute('data-session');
+      var cur = state.sessions[d] || {};
+      state.sessions[d] = { done: !cur.done, at: new Date().toISOString() };
+      saveState(); renderToday(); renderHero(); renderStats();
+      return;
+    }
+    var min = t.closest ? t.closest('[data-minimal]') : null;
+    if (min){ saveState(); renderToday(); renderHero(); return; }
+    var show = t.closest ? t.closest('[data-rvshow]') : null;
+    if (show){
+      var n = show.getAttribute('data-rvshow');
+      var qs = todayBox.querySelector('[data-rvqs="' + n + '"]');
+      if (qs) qs.hidden = !qs.hidden;
+      return;
+    }
+    var ok = t.closest ? t.closest('[data-rvok]') : null;
+    if (ok){ advanceReview(Number(ok.getAttribute('data-rvok')), true); renderToday(); renderHero(); return; }
+    var bad = t.closest ? t.closest('[data-rvbad]') : null;
+    if (bad){ advanceReview(Number(bad.getAttribute('data-rvbad')), false); renderToday(); renderHero(); return; }
+    var td = t.closest ? t.closest('[data-todayday]') : null;
+    if (td){ openDayFromToday(Number(td.getAttribute('data-todayday'))); return; }
+    var cs = t.closest ? t.closest('[data-checkinsave]') : null;
+    if (cs){
+      var wk = cs.getAttribute('data-checkinsave');
+      var ta = todayBox.querySelector('[data-checkin="' + wk + '"]');
+      state.checkins[wk] = { text: ta ? ta.value : '', at: new Date().toISOString() };
+      saveState(); renderToday(); return;
+    }
+  });
+  todayBox.addEventListener('input', function(e){
+    var ta = e.target;
+    if (ta && ta.matches && ta.matches('textarea[data-checkin]')){
+      var wk = ta.getAttribute('data-checkin');
+      state.checkins[wk] = { text: ta.value, at: new Date().toISOString() };
+      clearTimeout(checkinTimer);
+      checkinTimer = setTimeout(function(){ persist(); }, 400);
+    }
+  });
+
   /* ---------------- вкладки ---------------- */
   function showView(view){
     UI.view = view;
     document.querySelectorAll('.tab').forEach(function(b){
       b.classList.toggle('active', b.getAttribute('data-view') === view);
     });
-    ['plan','notes','stats'].forEach(function(v){
+    ['today','plan','notes','stats'].forEach(function(v){
       document.getElementById('view-' + v).hidden = (v !== view);
     });
+    if (view === 'today') renderToday();
     if (view === 'notes') renderNotes();
     if (view === 'stats') renderStats();
     if (view === 'plan'){ renderHero(); renderBookQuestionsPerDay(); }
@@ -859,8 +1214,9 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px s
     document.getElementById('mReset').onclick = function(){
       if (!confirm('Сбросить прогресс плана? Отметки задач, оценки и тексты заметок дней пропадут.')) return;
       state = defaultState();
-      saveState();
-      closeModal(); renderPlan(); renderHero(); renderStats();
+      seedReviews();
+      persist();
+      closeModal(); renderToday(); renderPlan(); renderHero(); renderStats();
     };
     document.getElementById('mImport').onchange = function(e){
       var file = e.target.files && e.target.files[0];
@@ -873,12 +1229,17 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px s
             Object.keys(data.tracker.days).forEach(function(n){
               if (state.days[n]) state.days[n] = data.tracker.days[n];
             });
+            ['sessions','reviews','checkins'].forEach(function(k){
+              if (data.tracker[k] && typeof data.tracker[k] === 'object') state[k] = data.tracker[k];
+            });
+            if (Array.isArray(data.tracker.activity)) state.activity = data.tracker.activity;
+            seedReviews();
             saveState();
           }
           if (Array.isArray(data.bookNotes)){
             saveNotes(data.bookNotes);
           }
-          closeModal(); renderPlan(); renderHero(); renderStats(); renderNotes();
+          closeModal(); renderToday(); renderPlan(); renderHero(); renderStats(); renderNotes();
         } catch(err){
           alert('Не удалось прочитать файл: ' + err.message);
         }
@@ -895,6 +1256,7 @@ code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px s
   window.addEventListener('storage', function(e){
     if (e.key === NOTES_KEY){ renderHero(); renderBookQuestionsPerDay(); if (UI.view === 'notes') renderNotes(); }
   });
+  renderToday();
   renderPlan();
   renderHero();
   renderStats();
