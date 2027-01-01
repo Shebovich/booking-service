@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Доска: Android → Backend</title>
+<meta name="description" content="Учебная доска в стиле Jira: задачи перехода Android → Backend по колонкам To Do, In Progress и Done.">
+<style>
+:root{
+  --bg:#0f131a; --panel:#161c26; --panel2:#1a2230; --card:#1e2736; --card-hover:#243044;
+  --line:#2a3444; --line2:#3a475b;
+  --fg:#e2e8f0; --fg2:#a9b6c7; --fg3:#78879b;
+  --blue:#579dff; --blue-dim:rgba(87,157,255,.15);
+  --green:#4bce97; --green-dim:rgba(75,206,151,.14);
+  --grey:#9aa8ba; --orange:#f5a623; --red:#f87171; --violet:#c4a7ff;
+  --side:#0c1118; --side-line:#1d2734; --side-fg:#c3cfde; --side-fg2:#8190a3;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Ubuntu,system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;
+}
+html[data-theme="light"]{
+  --bg:#f4f5f7; --panel:#ffffff; --panel2:#f1f2f4; --card:#ffffff; --card-hover:#f7f8fa;
+  --line:#dfe1e6; --line2:#c1c7d0;
+  --fg:#172b4d; --fg2:#44546f; --fg3:#7a869a;
+  --blue:#0c66e4; --blue-dim:rgba(12,102,228,.10);
+  --green:#1f845a; --green-dim:rgba(31,132,90,.10);
+  --grey:#626f78; --orange:#974f0c; --red:#ae2a19; --violet:#5e4db2;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.5;transition:background .18s,color .18s}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:none}
+h1,h2,h3{margin:0;line-height:1.25}
+::selection{background:var(--blue);color:#fff}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+
+/* ---------- боковая панель ---------- */
+.sidebar{position:sticky;top:0;height:100vh;overflow:auto;background:var(--side);color:var(--side-fg);border-right:1px solid var(--side-line);padding:16px 12px;display:flex;flex-direction:column;gap:18px}
+.project{display:flex;align-items:center;gap:10px;padding:4px 6px 16px;border-bottom:1px solid var(--side-line)}
+.project-logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#579dff,#2563eb);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:#fff;letter-spacing:-.02em;flex:none}
+.project-name{font-weight:700;font-size:14px;color:#eaf1fb;line-height:1.25}
+.project-sub{font-size:11.5px;color:var(--side-fg2);margin-top:2px}
+.side-label{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#637286;padding:0 8px;margin-bottom:2px}
+.side-nav{display:flex;flex-direction:column;gap:2px}
+.side-nav a{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;color:var(--side-fg);font-size:13.5px}
+.side-nav a:hover{background:rgba(255,255,255,.06);text-decoration:none}
+.side-nav a.active{background:rgba(87,157,255,.16);color:#eaf3ff;font-weight:600}
+.side-nav .nav-ico{width:16px;text-align:center;color:#8da0b8;font-size:14px}
+.side-nav a.active .nav-ico{color:#7fb2ff}
+.side-filters{display:flex;flex-direction:column;gap:11px}
+.side-filters label{display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:var(--side-fg2);padding:0 2px}
+.side-select,.side-input{width:100%;background:#121924;border:1px solid #253246;border-radius:7px;padding:7px 9px;color:#d8e2ef;font-size:13px}
+.side-select:focus,.side-input:focus{outline:2px solid rgba(87,157,255,.75);outline-offset:1px}
+.side-progress{margin-top:2px}
+.side-progress-head{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--side-fg2);margin-bottom:5px}
+.side-progress-head b{color:#dce7f5;font-weight:600}
+.side-bar{height:5px;border-radius:6px;background:#1c2838;overflow:hidden}
+.side-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#579dff,#4bce97);transition:width .25s}
+.side-foot{margin-top:auto;padding:10px 4px 2px;border-top:1px solid var(--side-line);font-size:11px;line-height:1.55;color:#6f7e92}
+.side-foot b{color:#9badc4;font-weight:600}
+
+/* ---------- верхняя панель ---------- */
+.content{min-width:0;background:
+  radial-gradient(900px 260px at 20% -80px, rgba(87,157,255,.08), transparent 70%),
+  var(--bg)}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;min-height:52px;padding:9px 22px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);flex-wrap:wrap}
+.crumbs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--fg3)}
+.crumbs b{color:var(--fg);font-weight:600}
+.crumbs .sep{color:var(--fg3);opacity:.6}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--panel);border:1px solid var(--line2);border-radius:7px;padding:6px 10px;color:var(--fg2);font-size:12.5px;line-height:1.2;cursor:pointer;min-height:32px}
+.btn:hover{color:var(--fg);border-color:var(--blue);text-decoration:none}
+.btn:focus-visible,.icon-btn:focus-visible,.jcard:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn.primary:hover{filter:brightness(1.06);color:#fff}
+.theme-btn{width:32px;padding:0;font-size:15px}
+
+/* ---------- заголовок доски ---------- */
+main{padding:22px 24px 56px}
+.board-head{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.board-head h1{font-size:23px;letter-spacing:-.015em;margin-bottom:4px}
+.board-sub{color:var(--fg2);font-size:13px;margin:0;max-width:70ch}
+.board-stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.stat-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);background:var(--panel);border-radius:999px;color:var(--fg2);font-size:12px;white-space:nowrap}
+.stat-pill b{color:var(--fg);font-weight:700}
+.stat-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--fg3)}
+.stat-pill.todo .dot{background:var(--grey)}
+.stat-pill.progress .dot{background:var(--orange)}
+.stat-pill.done .dot{background:var(--green)}
+.board-meta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--fg3)}
+.board-scope{display:inline-flex;align-items:center;gap:7px;padding:5px 9px;background:var(--blue-dim);border-radius:7px;color:var(--blue);font-weight:600;font-size:12px}
+.board-scope .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.sync-note{font-size:11.5px;color:var(--fg3)}
+
+/* ---------- колонки ---------- */
+.board{display:grid;grid-template-columns:repeat(3,minmax(270px,1fr));gap:14px;align-items:start;overflow-x:auto;padding-bottom:12px}
+.column{min-width:0;display:flex;flex-direction:column;gap:8px}
+.col-head{display:flex;align-items:center;gap:8px;padding:4px 2px 2px;min-height:30px}
+.col-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.col-head[data-status="todo"] .col-dot{background:var(--grey)}
+.col-head[data-status="inprogress"] .col-dot{background:var(--orange)}
+.col-head[data-status="done"] .col-dot{background:var(--green)}
+.col-title{font-size:12px;font-weight:700;letter-spacing:.055em;text-transform:uppercase;color:var(--fg2)}
+.col-count{font-size:11.5px;color:var(--fg3);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.col-head .add{display:none}
+.col-body{display:flex;flex-direction:column;gap:8px;background:color-mix(in srgb,var(--panel) 55%,transparent);border:1px solid transparent;border-radius:10px;padding:8px;min-height:170px;max-height:calc(100vh - 220px);overflow:auto;transition:border-color .15s,background .15s}
+.col-body.drag-over{border-color:var(--blue);background:var(--blue-dim)}
+.col-body::-webkit-scrollbar{width:8px}
+.col-body::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px;border:2px solid transparent;background-clip:content-box}
+.col-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:130px;padding:20px;color:var(--fg3);font-size:12.5px;line-height:1.5}
+.col-empty b{display:block;color:var(--fg2);font-size:13px;margin-bottom:3px}
+
+/* ---------- карточки ---------- */
+.jcard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px 8px;cursor:grab;box-shadow:0 1px 1px rgba(9,30,66,.12);transition:border-color .14s,background .14s,box-shadow .14s,transform .14s}
+.jcard:hover{border-color:var(--line2);background:var(--card-hover);box-shadow:0 3px 8px rgba(9,30,66,.16)}
+.jcard:active{cursor:grabbing}
+.jcard.dragging{opacity:.35;border-style:dashed}
+.jcard.done .jcard-title{color:var(--fg2)}
+.card-top{display:flex;align-items:center;gap:7px;margin-bottom:6px;min-height:15px}
+.t-icon{width:13px;height:13px;border-radius:3px;background:var(--blue);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:800;flex:none;line-height:1}
+.t-icon.custom{background:var(--violet)}
+.issue-key{font-family:var(--mono);font-size:10.5px;letter-spacing:.02em;color:var(--fg3);font-weight:600}
+.issue-key:hover{color:var(--blue)}
+.card-open{margin-left:auto;background:none;border:0;color:var(--fg3);font-size:15px;line-height:1;padding:0 2px;cursor:pointer;opacity:0;transition:opacity .14s}
+.jcard:hover .card-open,.jcard:focus-within .card-open{opacity:1}
+.card-open:hover{color:var(--blue)}
+.jcard-title{font-size:13px;line-height:1.45;font-weight:500;color:var(--fg);overflow-wrap:anywhere;cursor:pointer}
+.jcard-meta{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.label{display:inline-flex;align-items:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px;padding:2px 6px;font-size:10.5px;line-height:1.35;color:var(--fg2);background:var(--panel2);border:1px solid var(--line)}
+.label.day{color:var(--blue);border-color:color-mix(in srgb,var(--blue) 40%,var(--line));background:var(--blue-dim);font-weight:600}
+.label.sprint{color:var(--fg3)}
+.label.kind{color:var(--fg3)}
+.card-foot{display:flex;align-items:center;gap:6px;margin-top:8px;min-height:22px}
+.card-status{font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--fg3);margin-right:auto}
+.jcard.todo .card-status{display:none}
+.jcard.inprogress .card-status{color:var(--orange)}
+.jcard.done .card-status{color:var(--green)}
+.move-wrap{display:flex;gap:4px;margin-left:auto;opacity:0;transition:opacity .14s}
+.jcard:hover .move-wrap,.jcard:focus-within .move-wrap{opacity:1}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:22px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--fg2);font-size:13px;line-height:1;cursor:pointer;padding:0}
+.icon-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-dim)}
+.icon-btn:disabled{opacity:.35;cursor:default}
+.card-age{margin-left:auto;font-size:10.5px;color:var(--fg3);font-variant-numeric:tabular-nums}
+.jcard.todo .card-age{display:none}
+
+/* ---------- всплывающая подсказка ---------- */
+#tooltip{position:fixed;z-index:100;max-width:360px;padding:8px 10px;border-radius:7px;background:#10151e;color:#e6eef9;border:1px solid #344258;box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:12px;line-height:1.5;pointer-events:none;opacity:0;transition:opacity .08s}
+#tooltip.show{opacity:1}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:110;background:#172130;color:#e7eef8;border:1px solid #344258;border-radius:9px;padding:9px 14px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- адаптив ---------- */
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:relative;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--side-line);padding:12px 16px;display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:12px}
+  .project{padding:0 12px 0 0;border-bottom:0;border-right:1px solid var(--side-line);margin-right:4px}
+  .side-nav{flex-direction:row;flex-wrap:wrap;gap:2px}
+  .side-nav a{padding:7px 9px}
+  .side-filters{flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:8px;flex:1 1 320px}
+  .side-filters label{flex:1 1 130px;min-width:120px}
+  .side-progress{flex:1 1 100%;margin-top:0}
+  .side-label{display:none}
+  .side-foot{display:none}
+  .topbar{padding:8px 16px}
+  main{padding:18px 16px 48px}
+  .col-body{max-height:none}
+  .board{grid-template-columns:repeat(3,minmax(290px,1fr))}
+}
+@media (max-width:600px){
+  .sidebar{gap:9px;padding:10px 12px}
+  .project{padding-right:9px}
+  .project-name{font-size:13px}
+  .project-sub{display:none}
+  .side-nav a{padding:6px 8px;font-size:12.5px}
+  .side-nav .nav-ico{display:none}
+  .side-filters{gap:6px;flex-basis:100%}
+  .side-filters label{font-size:10.5px}
+  .side-select,.side-input{padding:6px 8px;font-size:12.5px}
+  .side-progress{display:none}
+  .crumbs{font-size:12px}
+  .top-actions .btn.text{display:none}
+  .board-head h1{font-size:20px}
+  main{padding:14px 10px 40px}
+  .board-stats{gap:6px}
+  .stat-pill{font-size:11px;padding:4px 8px}
+  .sync-note{display:none}
+}
+@media (hover:none){
+  .move-wrap,.card-open{opacity:1}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="project">
+      <div class="project-logo">BS</div>
+      <div>
+        <div class="project-name">Booking Service</div>
+        <div class="project-sub">Учебный проект · Android → Backend</div>
+      </div>
+    </div>
+
+    <nav class="side-nav" aria-label="Разделы">
+      <a class="active" href="board.html"><span class="nav-ico">▦</span>Доска</a>
+      <a href="index.html"><span class="nav-ico">◷</span>Сегодня и план</a>
+      <a href="../theory/book.html"><span class="nav-ico">▤</span>Книга</a>
+    </nav>
+
+    <div class="side-filters">
+      <div class="side-label">Фильтры</div>
+      <label>Спринт
+        <select class="side-select" id="sprintFilter" aria-label="Фильтр по спринту"></select>
+      </label>
+      <label>Поиск по задачам
+        <input class="side-input" id="searchInput" type="search" placeholder="Номер, день, слово…" autocomplete="off">
+      </label>
+      <div class="side-progress">
+        <div class="side-progress-head"><span>Прогресс плана</span><span><b id="sideDone">0</b> / <span id="sideTotal">0</span></span></div>
+        <div class="side-bar"><i id="sideBar" style="width:0"></i></div>
+      </div>
+    </div>
+
+    <div class="side-foot">
+      <b>Как это работает.</b> Done синхронизирован с галочками в трекере. In Progress хранится только на доске. Перетаскивай карточки или используй стрелки ← →.
+    </div>
+  </aside>
+
+  <div class="content">
+    <header class="topbar">
+      <div class="crumbs">
+        <span>Проекты</span><span class="sep">/</span><span>Booking Service</span><span class="sep">/</span><b>Доска обучения</b>
+      </div>
+      <div class="top-actions">
+        <a class="btn" href="index.html">Трекер</a>
+        <a class="btn text" href="../theory/book.html">Книга</a>
+        <button class="btn theme-btn" id="themeBtn" type="button" title="Тёмная / светлая тема" aria-label="Переключить тему">◐</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="board-head">
+        <div>
+          <h1>Доска обучения</h1>
+          <p class="board-sub">30 дней, 4 спринта и 130 задач перехода в backend. Как в Jira: карточка движется от To Do к In Progress и Done.</p>
+          <div class="board-stats" aria-live="polite">
+            <span class="stat-pill todo"><span class="dot"></span>To Do <b id="statTodo">0</b></span>
+            <span class="stat-pill progress"><span class="dot"></span>In Progress <b id="statProgress">0</b></span>
+            <span class="stat-pill done"><span class="dot"></span>Done <b id="statDone">0</b></span>
+            <span class="stat-pill"><span class="dot"></span>Всего <b id="statTotal">0</b></span>
+          </div>
+        </div>
+        <div class="board-meta">
+          <span class="board-scope"><span class="dot"></span><span id="scopeLabel">Спринт 1</span></span>
+          <span class="sync-note">Показано: <b id="shownCount">0</b></span>
+        </div>
+      </div>
+
+      <div class="board" id="board" aria-live="polite">
+        <section class="column">
+          <div class="col-head" data-status="todo"><span class="col-dot"></span><span class="col-title">To Do</span><span class="col-count" id="countTodo">0</span></div>
+          <div class="col-body" data-status="todo" id="listTodo"></div>
+        </section>
+        <section class="column">
+          <div class="col-head" data-status="inprogress"><span class="col-dot"></span><span class="col-title">In Progress</span><span class="col-count" id="countProgress">0</span></div>
+          <div class="col-body" data-status="inprogress" id="listProgress"></div>
+        </section>
+        <section class="column">
+          <div class="col-head" data-status="done"><span class="col-dot"></span><span class="col-title">Done</span><span class="col-count" id="countDone">0</span></div>
+          <div class="col-body" data-status="done" id="listDone"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div id="tooltip" role="tooltip"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="tasks.js"></script>
+<script>
+(function(){
+  'use strict';
+
+  var PLAN = window.TRACKER_PLAN;
+  if (!PLAN || !Array.isArray(PLAN.days)){
+    document.getElementById('board').innerHTML = '<div class="col-empty" style="grid-column:1/-1"><b>Нет данных плана.</b> Не загрузился tasks.js — открой доску заново.</div>';
+    return;
+  }
+
+  var BOARD_KEY = 'bs.board';
+  var TRACKER_KEY = 'bt.state';
+  var THEME_KEY = 'bs.theme';
+  var STATUSES = ['todo', 'inprogress', 'done'];
+  var STATUS_NAMES = { todo:'To Do', inprogress:'In Progress', done:'Done' };
+  var UI = { sprint:'1', q:'' };
+  var cards = [];
+  var boardState = loadBoardState();
+  var tooltipTimer = null;
+  var toastTimer = null;
+
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function todayISO(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function parseJSON(key){
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; }
+  }
+  function loadBoardState(){
+    var saved = parseJSON(BOARD_KEY);
+    if (!saved || typeof saved !== 'object' || !saved.statuses || typeof saved.statuses !== 'object') saved = { v:1, statuses:{} };
+    return saved;
+  }
+  function persistBoardState(){
+    boardState.v = 1;
+    boardState.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(BOARD_KEY, JSON.stringify(boardState)); } catch (e) {}
+  }
+  function loadTrackerState(){ return parseJSON(TRACKER_KEY); }
+  function findDay(n){
+    for (var i = 0; i < PLAN.days.length; i++) if (PLAN.days[i].n === n) return PLAN.days[i];
+    return null;
+  }
+
+  /* Собираем карточки из того же tasks.js, что и основной трекер. */
+  function buildCards(){
+    cards = [];
+    var seq = 0;
+    var tracker = loadTrackerState();
+
+    PLAN.days.forEach(function(day){
+      day.tasks.forEach(function(task, idx){
+        seq++;
+        cards.push({
+          key: 'd' + day.n + 't' + idx,
+          issue: 'BS-' + seq,
+          day: day.n,
+          sprint: day.sprint,
+          text: task.text,
+          kind: day.kind || 'Задача',
+          idx: idx,
+          id: null,
+          custom: false,
+          defaultDone: !!task.done
+        });
+      });
+    });
+
+    if (tracker && tracker.days){
+      PLAN.days.forEach(function(day){
+        var ds = tracker.days[day.n];
+        if (!ds || !Array.isArray(ds.custom)) return;
+        ds.custom.forEach(function(c){
+          seq++;
+          cards.push({
+            key: 'c' + c.id,
+            issue: 'BS-C' + seq,
+            day: day.n,
+            sprint: day.sprint,
+            text: c.text,
+            kind: 'Своя задача',
+            idx: -1,
+            id: c.id,
+            custom: true,
+            defaultDone: !!c.done
+          });
+        });
+      });
+    }
+  }
+
+  /* Done/To Do берём из основного трекера, In Progress — из своей карты статусов. */
+  function reconcile(){
+    var tracker = loadTrackerState();
+    var changed = false;
+
+    cards.forEach(function(card){
+      var st = boardState.statuses[card.key];
+      if (STATUSES.indexOf(st) === -1) st = card.defaultDone ? 'done' : 'todo';
+
+      var trackerDone = null;
+      if (tracker && tracker.days){
+        var ds = tracker.days[card.day];
+        if (ds){
+          if (card.custom){
+            if (Array.isArray(ds.custom)){
+              for (var j = 0; j < ds.custom.length; j++){
+                if (ds.custom[j].id === card.id){ trackerDone = !!ds.custom[j].done; break; }
+              }
+            }
+          } else if (Array.isArray(ds.tasks) && ds.tasks.length > card.idx){
+            trackerDone = !!ds.tasks[card.idx];
+          }
+        }
+      }
+
+      if (trackerDone === true) st = 'done';
+      else if (trackerDone === false && st === 'done') st = 'todo';
+
+      if (boardState.statuses[card.key] !== st){
+        boardState.statuses[card.key] = st;
+        changed = true;
+      }
+    });
+
+    if (changed) persistBoardState();
+  }
+
+  /* Записываем изменение Done обратно в bt.state, чтобы трекер не расходился. */
+  function updateTracker(card, isDone){
+    var tracker = loadTrackerState();
+    if (!tracker || typeof tracker !== 'object') tracker = {};
+    if (!tracker.days || typeof tracker.days !== 'object') tracker.days = {};
+
+    var planDay = findDay(card.day);
+    var ds = tracker.days[card.day];
+    if (!ds || typeof ds !== 'object'){
+      ds = {
+        tasks: planDay.tasks.map(function(t){ return !!t.done; }),
+        done: planDay.status === 'готово',
+        custom: []
+      };
+      tracker.days[card.day] = ds;
+    }
+    if (!Array.isArray(ds.tasks)) ds.tasks = planDay.tasks.map(function(t){ return !!t.done; });
+
+    if (card.custom){
+      if (!Array.isArray(ds.custom)) ds.custom = [];
+      for (var j = 0; j < ds.custom.length; j++){
+        if (ds.custom[j].id === card.id) ds.custom[j].done = isDone;
+      }
+    } else {
+      while (ds.tasks.length <= card.idx) ds.tasks.push(false);
+      ds.tasks[card.idx] = isDone;
+    }
+
+    if (!Array.isArray(tracker.activity)) tracker.activity = [];
+    var today = todayISO();
+    if (tracker.activity.indexOf(today) === -1) tracker.activity.push(today);
+
+    try { localStorage.setItem(TRACKER_KEY, JSON.stringify(tracker)); } catch (e) {}
+  }
+
+  function setStatus(card, status){
+    if (!card || STATUSES.indexOf(status) === -1) return;
+    var old = boardState.statuses[card.key] || 'todo';
+    if (old === status) return;
+    boardState.statuses[card.key] = status;
+    persistBoardState();
+    updateTracker(card, status === 'done');
+    render();
+    toast('«' + card.issue + '» → ' + STATUS_NAMES[status]);
+  }
+
+  function cardMatches(card, q){
+    if (!q) return true;
+    var hay = [
+      card.issue, card.text, card.kind, 'день ' + card.day, 'спринт ' + card.sprint,
+      'day ' + card.day, 'sprint ' + card.sprint
+    ].join(' ').toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+
+  function filteredCards(){
+    var q = UI.q.trim().toLowerCase();
+    return cards.filter(function(card){
+      if (UI.sprint !== 'all' && String(card.sprint) !== String(UI.sprint)) return false;
+      return cardMatches(card, q);
+    });
+  }
+
+  function cardHTML(card, status){
+    var idx = STATUSES.indexOf(status);
+    var left = idx > 0 ? STATUSES[idx-1] : '';
+    var right = idx < 2 ? STATUSES[idx+1] : '';
+    return [
+      '<article class="jcard ' + status + '" draggable="true" tabindex="0" data-key="' + esc(card.key) + '" data-status="' + status + '">',
+      '  <div class="card-top">',
+      '    <span class="t-icon' + (card.custom ? ' custom' : '') + '" title="' + (card.custom ? 'Своя задача' : 'Задача') + '">' + (card.custom ? '★' : 'T') + '</span>',
+      '    <span class="issue-key">' + esc(card.issue) + '</span>',
+      '    <button class="card-open" type="button" data-open="' + esc(card.key) + '" title="Открыть задачу" aria-label="Открыть ' + esc(card.issue) + '">⋯</button>',
+      '  </div>',
+      '  <div class="jcard-title">' + esc(card.text) + '</div>',
+      '  <div class="jcard-meta">',
+      '    <span class="label day">День ' + card.day + '</span>',
+      '    <span class="label sprint">Спринт ' + card.sprint + '</span>',
+      '  </div>',
+      '  <div class="card-foot">',
+      (status === 'inprogress' ? '    <span class="card-status">В работе</span>' : ''),
+      (status === 'done' ? '    <span class="card-status">Готово</span>' : ''),
+      '    <span class="move-wrap">',
+      (left ? '      <button class="icon-btn" type="button" data-move="' + left + '" title="Переместить в ' + STATUS_NAMES[left] + '" aria-label="Переместить ' + esc(card.issue) + ' в ' + STATUS_NAMES[left] + '">←</button>' : ''),
+      (right ? '      <button class="icon-btn" type="button" data-move="' + right + '" title="Переместить в ' + STATUS_NAMES[right] + '" aria-label="Переместить ' + esc(card.issue) + ' в ' + STATUS_NAMES[right] + '">→</button>' : ''),
+      '    </span>',
+      '  </div>',
+      '</article>'
+    ].join('\n');
+  }
+
+  function renderEmpty(status){
+    var msg = status === 'todo' ? ['Пусто', 'Здесь появятся задачи, которые ждут очереди.']
+      : status === 'inprogress' ? ['Нет задач в работе', 'Перетащи карточку сюда, когда начнёшь её делать.']
+      : ['Пока ничего не закрыто', 'Отмечай Done, когда задача выполнена.'];
+    return '<div class="col-empty"><b>' + msg[0] + '</b>' + msg[1] + '</div>';
+  }
+
+  function globalCounts(){
+    var counts = { todo:0, inprogress:0, done:0 };
+    cards.forEach(function(card){
+      var st = boardState.statuses[card.key] || (card.defaultDone ? 'done' : 'todo');
+      if (counts[st] != null) counts[st]++;
+    });
+    return counts;
+  }
+
+  function render(){
+    var all = globalCounts();
+    var total = cards.length;
+    var pct = total ? Math.round(all.done / total * 100) : 0;
+
+    document.getElementById('sideDone').textContent = all.done;
+    document.getElementById('sideTotal').textContent = total;
+    document.getElementById('sideBar').style.width = pct + '%';
+    document.getElementById('statTodo').textContent = all.todo;
+    document.getElementById('statProgress').textContent = all.inprogress;
+    document.getElementById('statDone').textContent = all.done;
+    document.getElementById('statTotal').textContent = total;
+
+    var shown = filteredCards();
+    document.getElementById('shownCount').textContent = shown.length;
+    document.getElementById('scopeLabel').textContent = UI.sprint === 'all' ? 'Все спринты' : 'Спринт ' + UI.sprint;
+
+    var sorted = shown.slice().sort(function(a, b){
+      if (a.day !== b.day) return a.day - b.day;
+      return a.issue < b.issue ? -1 : a.issue > b.issue ? 1 : 0;
+    });
+    var groups = { todo:[], inprogress:[], done:[] };
+    sorted.forEach(function(card){
+      var st = boardState.statuses[card.key] || (card.defaultDone ? 'done' : 'todo');
+      groups[st].push(card);
+    });
+
+    document.getElementById('countTodo').textContent = groups.todo.length;
+    document.getElementById('countProgress').textContent = groups.inprogress.length;
+    document.getElementById('countDone').textContent = groups.done.length;
+
+    ['todo','inprogress','done'].forEach(function(status){
+      var el = document.getElementById(status === 'todo' ? 'listTodo' : status === 'inprogress' ? 'listProgress' : 'listDone');
+      el.innerHTML = groups[status].length ? groups[status].map(function(card){ return cardHTML(card, status); }).join('\n') : renderEmpty(status);
+    });
+  }
+
+  function cardByKey(key){
+    for (var i = 0; i < cards.length; i++) if (cards[i].key === key) return cards[i];
+    return null;
+  }
+
+  function toast(text){
+    var el = document.getElementById('toast');
+    el.textContent = text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1800);
+  }
+
+  function setSprintFilter(){
+    var sel = document.getElementById('sprintFilter');
+    var html = '<option value="all">Все спринты</option>';
+    if (PLAN.sprints && PLAN.sprints.length){
+      PLAN.sprints.forEach(function(s){
+        var first = Math.min.apply(null, s.days);
+        var last = Math.max.apply(null, s.days);
+        html += '<option value="' + esc(s.id) + '">Спринт ' + esc(s.id) + ' · дни ' + first + '–' + last + '</option>';
+      });
+    } else {
+      [1,2,3,4].forEach(function(n){ html += '<option value="' + n + '">Спринт ' + n + '</option>'; });
+    }
+    sel.innerHTML = html;
+    sel.value = UI.sprint;
+  }
+
+  function applyTheme(){
+    var theme = 'dark';
+    try { theme = localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) {}
+    document.documentElement.setAttribute('data-theme', theme === 'light' ? 'light' : 'dark');
+  }
+
+  function showDetails(card){
+    document.getElementById('toast').classList.remove('show');
+    var el = document.getElementById('toast');
+    el.textContent = card.issue + ' · День ' + card.day + ' · ' + card.kind + ' · ' + card.text;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 3200);
+  }
+
+  /* ---------- события ---------- */
+  document.getElementById('sprintFilter').addEventListener('change', function(e){
+    UI.sprint = e.target.value;
+    render();
+  });
+  document.getElementById('searchInput').addEventListener('input', function(e){
+    UI.q = e.target.value;
+    render();
+  });
+  document.getElementById('themeBtn').addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem(THEME_KEY, cur); } catch (e) {}
+    applyTheme();
+  });
+
+  document.getElementById('board').addEventListener('click', function(e){
+    var btn = e.target.closest ? e.target.closest('[data-move]') : null;
+    if (btn){
+      var cardEl = btn.closest('.jcard');
+      if (!cardEl) return;
+      var card = cardByKey(cardEl.getAttribute('data-key'));
+      setStatus(card, btn.getAttribute('data-move'));
+      return;
+    }
+    var open = e.target.closest ? e.target.closest('[data-open]') : null;
+    if (open){
+      var c = cardByKey(open.getAttribute('data-open'));
+      if (c) showDetails(c);
+    }
+  });
+
+  /* Клавиатура: Enter/Space на карточке открывает детали. */
+  document.getElementById('board').addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var cardEl = e.target.closest ? e.target.closest('.jcard') : null;
+    if (!cardEl || e.target.closest('button')) return;
+    e.preventDefault();
+    var card = cardByKey(cardEl.getAttribute('data-key'));
+    if (card) showDetails(card);
+  });
+
+  /* Drag & drop */
+  var dragKey = null;
+  document.getElementById('board').addEventListener('dragstart', function(e){
+    var cardEl = e.target.closest ? e.target.closest('.jcard') : null;
+    if (!cardEl) return;
+    dragKey = cardEl.getAttribute('data-key');
+    try {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', dragKey);
+    } catch (err) {}
+    cardEl.classList.add('dragging');
+  });
+  document.getElementById('board').addEventListener('dragend', function(e){
+    var cardEl = e.target.closest ? e.target.closest('.jcard') : null;
+    if (cardEl) cardEl.classList.remove('dragging');
+    dragKey = null;
+    Array.prototype.forEach.call(document.querySelectorAll('.col-body.drag-over'), function(el){ el.classList.remove('drag-over'); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.col-body'), function(col){
+    col.addEventListener('dragover', function(e){
+      if (!dragKey) return;
+      e.preventDefault();
+      try { e.dataTransfer.dropEffect = 'move'; } catch (err) {}
+      col.classList.add('drag-over');
+    });
+    col.addEventListener('dragleave', function(e){
+      if (!col.contains(e.relatedTarget)) col.classList.remove('drag-over');
+    });
+    col.addEventListener('drop', function(e){
+      if (!dragKey) return;
+      e.preventDefault();
+      col.classList.remove('drag-over');
+      var key = '';
+      try { key = e.dataTransfer.getData('text/plain') || dragKey; } catch (err) { key = dragKey; }
+      var card = cardByKey(key);
+      setStatus(card, col.getAttribute('data-status'));
+      dragKey = null;
+    });
+  });
+
+  /* Изменения в соседней вкладке: подтягиваем трекер и тему. */
+  window.addEventListener('storage', function(e){
+    if (e.key === THEME_KEY) applyTheme();
+    if (e.key === TRACKER_KEY){
+      buildCards();
+      reconcile();
+      render();
+    } else if (e.key === BOARD_KEY){
+      boardState = loadBoardState();
+      reconcile();
+      render();
+    }
+  });
+
+  /* ---------- старт ---------- */
+  applyTheme();
+  setSprintFilter();
+  buildCards();
+  reconcile();
+  render();
+})();
+</script>
+</body>
+</html>
