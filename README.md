@@ -40,6 +40,7 @@
 ## Прогресс
 
 План обучения по дням — [docs/learning-plan.md](docs/learning-plan.md), где остановились и как продолжить — [docs/progress.md](docs/progress.md).
+Трекер задач — [docs/tracker/index.html](docs/tracker/index.html), теория одной книгой — [docs/theory/book.html](docs/theory/book.html) (PDF: [docs/theory/book.pdf](docs/theory/book.pdf)).
 
 - [x] День 1: окружение, первый эндпоинт, конфиги и профили
 - [x] День 2: Spring Core — жизненный цикл бинов, scope, прокси, self-invocation, @ConfigurationProperties

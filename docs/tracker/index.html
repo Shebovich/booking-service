@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Трекер: Android → Backend</title>
+<meta name="description" content="Трекер перехода Android → Backend: 30 дней, 4 спринта, задачи, вопросы к собеседованиям, мини-собес, заметки из книги.">
+<style>
+:root{
+  --bg:#12141a; --bg2:#171a21; --bg3:#1d212b; --bg4:#232836;
+  --fg:#dde1e9; --fg2:#a2abbb; --fg3:#77808f;
+  --line:#272c38; --line2:#333a49;
+  --accent:#7aa2f7; --accent-dim:#33415f; --accent2:#e0af68; --good:#9ece6a; --warn:#e06c75; --violet:#bb9af7;
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,serif;
+}
+html[data-theme="light"]{
+  --bg:#fbfaf6; --bg2:#f3f0e8; --bg3:#ece7db; --bg4:#e2dccc;
+  --fg:#1c1e24; --fg2:#4e5566; --fg3:#78808f;
+  --line:#ddd7c9; --line2:#cbc4b3;
+  --accent:#2f5fd0; --accent-dim:#c9d6f5; --accent2:#a5701b; --good:#3f7d20; --warn:#b3323f; --violet:#6b46b8;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.55;
+  transition:background .2s,color .2s}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{transition:none!important}}
+button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+h1,h2,h3,h4{margin:0;line-height:1.25}
+
+/* ---------- шапка ---------- */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;min-height:54px;padding:8px 18px;
+  background:color-mix(in srgb, var(--bg) 90%, transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:-.01em;font-size:15px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand i{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block}
+nav{display:flex;gap:4px;margin-left:6px;flex-wrap:wrap}
+.tab{background:none;border:0;color:var(--fg2);padding:6px 11px;border-radius:8px;cursor:pointer;font-size:14px}
+.tab:hover{color:var(--fg);background:var(--bg3)}
+.tab.active{color:var(--fg);background:var(--bg3);font-weight:600}
+.top-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{background:var(--bg2);border:1px solid var(--line2);color:var(--fg2);border-radius:8px;padding:6px 11px;cursor:pointer;font-size:13px;line-height:1.2}
+.btn:hover{color:var(--fg);border-color:var(--accent)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0d1020;font-weight:600}
+html[data-theme="light"] .btn.primary{color:#fff}
+.btn.danger{color:var(--warn);border-color:color-mix(in srgb, var(--warn) 45%, var(--line2))}
+.btn.small{padding:3px 8px;font-size:12px}
+.tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
+
+/* ---------- контейнер ---------- */
+main{max-width:1240px;margin:0 auto;padding:22px 18px 90px}
+.hero{display:flex;gap:22px;align-items:center;flex-wrap:wrap;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:16px}
+.ring-wrap{position:relative;width:124px;height:124px;flex:none}
+.ring{width:124px;height:124px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}
+.ring-bg{stroke:var(--bg4)}
+.ring-fg{stroke:var(--accent);stroke-linecap:round;transition:stroke-dashoffset .4s ease}
+.ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-label b{font-size:26px;line-height:1}
+.ring-label span{font-size:11px;color:var(--fg3);text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.hero-main{flex:1;min-width:260px}
+.hero-main h1{font-size:23px;margin-bottom:6px}
+.hero-main p{margin:0 0 12px;color:var(--fg2);font-size:14px;max-width:62ch}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px;color:var(--fg2)}
+.chip b{color:var(--fg)}
+.chip.accent{border-color:var(--accent);color:var(--accent)}
+.next-step{margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13.5px;color:var(--fg2);background:var(--bg3);border:1px dashed var(--line2);border-radius:10px;padding:10px 12px}
+.next-step b{color:var(--fg)}
+
+/* ---------- поиск ---------- */
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+.search{flex:1;min-width:200px;max-width:420px;background:var(--bg2);border:1px solid var(--line2);border-radius:9px;padding:8px 12px;color:var(--fg)}
+.search:focus{outline:2px solid var(--accent);outline-offset:1px}
+.hint{color:var(--fg3);font-size:12.5px}
+
+/* ---------- спринты и дни ---------- */
+.sprint{margin-bottom:26px}
+.sprint-head{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.sprint-head h2{font-size:17px}
+.sprint-head .bar{flex:1;height:6px;background:var(--bg4);border-radius:6px;overflow:hidden;max-width:260px}
+.sprint-head .bar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.sprint-head .muted{margin-left:auto}
+.muted{color:var(--fg3);font-size:12.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px;align-items:start}
+.day{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:13px 14px;cursor:pointer;transition:border-color .15s,background .15s;scroll-margin-top:70px}
+.day:hover{border-color:var(--line2)}
+.day.open{grid-column:1/-1;cursor:default;border-color:var(--accent);background:var(--bg2)}
+.day.done{border-left:3px solid var(--good)}
+.day.current{border-left:3px solid var(--accent)}
+.day.hidden{display:none}
+.day-head{display:flex;align-items:flex-start;gap:10px}
+.day-num{flex:none;width:28px;height:28px;border-radius:8px;background:var(--bg4);color:var(--fg2);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-top:1px}
+.day.done .day-num{background:color-mix(in srgb, var(--good) 25%, var(--bg4));color:var(--good)}
+.day.current .day-num{background:var(--accent);color:#0d1020}
+html[data-theme="light"] .day.current .day-num{color:#fff}
+.day-title{font-size:14px;font-weight:600;flex:1;min-width:0}
+.day-sub{font-size:12px;color:var(--fg3);margin:4px 0 0 38px}
+.pill{flex:none;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--fg3);white-space:nowrap;margin-top:2px}
+.pill.done{color:var(--good);border-color:color-mix(in srgb, var(--good) 45%, transparent)}
+.pill.work{color:var(--accent);border-color:color-mix(in srgb, var(--accent) 55%, transparent)}
+.day-meta{display:flex;align-items:center;gap:8px;margin:10px 0 0 38px}
+.mini-bar{flex:1;height:4px;background:var(--bg4);border-radius:4px;overflow:hidden;max-width:150px}
+.mini-bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.score{font-size:11.5px;color:var(--accent2);border:1px solid color-mix(in srgb, var(--accent2) 40%, transparent);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.day-body{display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);cursor:default}
+.day.open .day-body{display:block}
+.day-body h4{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--fg3);margin:16px 0 7px}
+.day-body h4:first-child{margin-top:0}
+.summary{font-family:var(--serif);font-size:15.5px;line-height:1.6;color:var(--fg2);margin:0 0 4px}
+.tasks{list-style:none;margin:0;padding:0}
+.tasks li{display:flex;gap:9px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed var(--line)}
+.tasks li:last-child{border-bottom:0}
+.tasks input[type=checkbox]{margin:3px 0 0;accent-color:var(--accent);width:16px;height:16px;flex:none;cursor:pointer}
+.tasks label{flex:1;font-size:14px;cursor:pointer;color:var(--fg)}
+.tasks li.checked label{color:var(--fg3);text-decoration:line-through}
+.tasks .del{background:none;border:0;color:var(--fg3);cursor:pointer;padding:0 4px;font-size:15px}
+.tasks .del:hover{color:var(--warn)}
+.add-task{display:flex;gap:8px;margin-top:8px}
+.add-task input{flex:1;background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.qa{margin:0;padding-left:18px;font-size:14px;color:var(--fg2)}
+.qa li{margin:3px 0}
+.links{margin:0;padding-left:18px;font-size:14px}
+.links li{margin:3px 0}
+.written{font-family:var(--serif);font-size:14.5px;line-height:1.6;white-space:pre-wrap;color:var(--fg2);background:var(--bg3);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin:0 0 8px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.score-in{width:76px;background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.note-area{width:100%;min-height:64px;resize:vertical;background:var(--bg3);border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--fg);font-family:var(--serif);font-size:14.5px}
+.note-area:focus,.add-task input:focus,.score-in:focus{outline:2px solid var(--accent);outline-offset:1px}
+.day-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+/* ---------- заметки из книги ---------- */
+.notes-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.notes-list{display:flex;flex-direction:column;gap:10px}
+.note{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.note.resolved{opacity:.62}
+.note blockquote{margin:0 0 8px;padding-left:11px;border-left:3px solid var(--accent2);font-family:var(--serif);font-size:14.5px;color:var(--fg2);white-space:normal}
+.note .q{font-size:15px;white-space:pre-wrap;margin:0 0 8px}
+.note .a{font-family:var(--serif);font-size:14px;white-space:pre-wrap;color:var(--fg2);background:var(--bg3);border-left:3px solid var(--good);padding:8px 11px;border-radius:0 8px 8px 0;margin:0 0 8px}
+.note-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--fg3)}
+.empty{padding:34px 20px;text-align:center;color:var(--fg2);background:var(--bg2);border:1px dashed var(--line2);border-radius:14px;font-size:14.5px;line-height:1.6}
+.empty b{color:var(--fg)}
+
+/* ---------- статистика ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:15px 16px}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat span{font-size:12.5px;color:var(--fg3)}
+.scores{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:16px 18px}
+.score-row{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13.5px}
+.score-row .lbl{width:180px;color:var(--fg2);flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score-row .track{flex:1;height:8px;background:var(--bg4);border-radius:8px;overflow:hidden}
+.score-row .track i{display:block;height:100%;border-radius:8px}
+.score-row .val{width:42px;text-align:right;color:var(--fg2);font-variant-numeric:tabular-nums}
+
+/* ---------- модалка ---------- */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal[hidden]{display:none}
+.modal-box{background:var(--bg2);border:1px solid var(--line2);border-radius:15px;padding:20px;width:min(540px,100%);max-height:88vh;overflow:auto}
+.modal-box h3{font-size:17px;margin-bottom:12px}
+.modal-box p,.modal-box li{font-size:13.5px;color:var(--fg2)}
+.modal-box .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.file-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 14px}
+.sep{border:0;border-top:1px solid var(--line);margin:16px 0}
+code{font-family:var(--mono);font-size:12.5px;background:var(--bg3);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+
+@media (max-width:640px){
+  .hero{padding:16px;gap:14px}
+  .ring-wrap,.ring{width:96px;height:96px}
+  .ring-label b{font-size:21px}
+  .grid{grid-template-columns:1fr}
+  main{padding:14px 12px 80px}
+  .top{padding:8px 12px}
+  .brand{font-size:14px}
+}
+@media print{
+  .top,.toolbar,.day-actions,.add-task{display:none}
+  body{background:#fff;color:#000}
+  .day{break-inside:avoid}
+  .day-body{display:block}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><i></i>Android → Backend</div>
+  <nav>
+    <button class="tab active" data-view="plan">План</button>
+    <button class="tab" data-view="notes">Заметки</button>
+    <button class="tab" data-view="stats">Статистика</button>
+  </nav>
+  <div class="top-right">
+    <a class="btn" href="../theory/book.html">Книга</a>
+    <button class="btn" id="settingsBtn">Настройки</button>
+    <button class="btn" id="themeBtn" title="Тёмная / светлая тема">◐</button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ ПЛАН ============ -->
+  <section id="view-plan">
+    <div class="hero">
+      <div class="ring-wrap">
+        <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="ring-bg" cx="60" cy="60" r="52"></circle>
+          <circle class="ring-fg" id="ringFg" cx="60" cy="60" r="52"></circle>
+        </svg>
+        <div class="ring-label"><b id="ringPct">0%</b><span>дней</span></div>
+      </div>
+      <div class="hero-main">
+        <h1>Трекер перехода Android → Backend</h1>
+        <p>30 дней, 4 спринта, 130 задач. Отмечай задачи — прогресс и заметки хранятся в этом браузере. Вопросы по теории из книги подтягиваются сюда сами.</p>
+        <div class="chips" id="chips"></div>
+        <div class="next-step" id="nextStep"></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input class="search" id="search" type="search" placeholder="Поиск по задачам, вопросам, темам…">
+      <select class="search" id="filter" style="max-width:230px;flex:none">
+        <option value="all">Все дни</option>
+        <option value="todo">Только не закрытые</option>
+        <option value="done">Только закрытые</option>
+      </select>
+      <span class="hint" id="searchHint"></span>
+    </div>
+
+    <div id="sprints"></div>
+  </section>
+
+  <!-- ============ ЗАМЕТКИ ============ -->
+  <section id="view-notes" hidden>
+    <div class="notes-head">
+      <h1 style="font-size:22px;flex:1">Заметки из книги</h1>
+      <button class="btn" id="notesFilterBtn">Только открытые</button>
+      <button class="btn" id="notesCopyBtn">Скопировать вопросы</button>
+      <button class="btn" id="notesExportBtn">Экспорт</button>
+    </div>
+    <p class="hint" style="margin:-6px 0 14px">Выделяешь фразу в книге → кнопка «Заметка» → пишешь вопрос. Здесь они собираются в один список; ответы, данные в книге, видны под вопросом.</p>
+    <div id="notesList" class="notes-list"></div>
+  </section>
+
+  <!-- ============ СТАТИСТИКА ============ -->
+  <section id="view-stats" hidden>
+    <h1 style="font-size:22px;margin-bottom:16px">Статистика</h1>
+    <div class="cards" id="statCards"></div>
+    <div class="scores" id="scores"></div>
+  </section>
+</main>
+
+<!-- ============ МОДАЛКА ============ -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<script src="tasks.js"></script>
+<script>
+(function(){
+  "use strict";
+  var PLAN = window.TRACKER_PLAN;
+  var STATE_KEY = 'bt.state';
+  var NOTES_KEY = 'bs.notes';
+  var THEME_KEY = 'bs.theme';
+
+  /* ---------------- утилиты ---------------- */
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function todayISO(){
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function daysSince(iso){
+    var d = new Date(iso + 'T00:00:00');
+    return Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));
+  }
+  function download(name, text){
+    var blob = new Blob([text], {type:'application/json'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function copyText(text){
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    var ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } finally { ta.remove(); }
+    return Promise.resolve();
+  }
+
+  /* ---------------- состояние ---------------- */
+  function defaultState(){
+    var s = { v: 1, days: {} };
+    PLAN.days.forEach(function(d){
+      s.days[d.n] = {
+        tasks: d.tasks.map(function(t){ return !!t.done; }),
+        done: d.status === 'готово',
+        score: d.score,
+        note: '',
+        custom: []
+      };
+    });
+    return s;
+  }
+  function loadState(){
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STATE_KEY) || 'null'); } catch(e){}
+    var s = defaultState();
+    if (saved && saved.days){
+      Object.keys(s.days).forEach(function(n){
+        var src = saved.days[n];
+        if (!src) return;
+        var cur = s.days[n];
+        if (Array.isArray(src.tasks)){
+          cur.tasks = cur.tasks.map(function(_, i){ return !!src.tasks[i]; });
+        }
+        if (typeof src.done === 'boolean') cur.done = src.done;
+        if (src.score != null && src.score !== '') cur.score = Number(src.score);
+        if (typeof src.note === 'string') cur.note = src.note;
+        if (Array.isArray(src.custom)) cur.custom = src.custom;
+      });
+    }
+    return s;
+  }
+  var state = loadState();
+  var openDays = {};
+  var UI = { view:'plan', search:'', filter:'all', notesOpenOnly:false };
+
+  function saveState(){
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch(e){}
+  }
+  function loadNotes(){
+    try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); } catch(e){ return []; }
+  }
+  function saveNotes(list){
+    try { localStorage.setItem(NOTES_KEY, JSON.stringify(list)); } catch(e){}
+  }
+  function dayState(n){ return state.days[n]; }
+  function planDay(n){ return PLAN.days.filter(function(d){ return d.n === n; })[0]; }
+
+  function dayProgress(n){
+    var st = dayState(n), d = planDay(n);
+    var total = d.tasks.length + st.custom.length;
+    var done = 0;
+    st.tasks.forEach(function(v, i){ if (v && i < d.tasks.length) done++; });
+    // задачи плана могли добавиться после сида — добить недостающие
+    if (st.tasks.length < d.tasks.length){
+      for (var i = st.tasks.length; i < d.tasks.length; i++){ st.tasks.push(!!d.tasks[i].done); }
+    }
+    st.custom.forEach(function(c){ if (c.done) done++; });
+    return { total: total, done: done };
+  }
+  function totals(){
+    var daysDone = 0, tasks = 0, taskDone = 0;
+    PLAN.days.forEach(function(d){
+      var st = dayState(d.n);
+      if (st.done) daysDone++;
+      var p = dayProgress(d.n);
+      tasks += p.total; taskDone += p.done;
+    });
+    var scores = [];
+    PLAN.days.forEach(function(d){
+      var st = dayState(d.n);
+      if (st.score != null && !isNaN(st.score)) scores.push(st.score);
+    });
+    var avg = scores.length ? scores.reduce(function(a,b){ return a+b; }, 0) / scores.length : null;
+    return { daysDone:daysDone, daysTotal:PLAN.days.length, tasks:tasks, taskDone:taskDone, avg:avg, scored:scores.length };
+  }
+  function currentDay(){
+    for (var i = 0; i < PLAN.days.length; i++){
+      if (!dayState(PLAN.days[i].n).done) return PLAN.days[i];
+    }
+    return null;
+  }
+  function nextTask(day){
+    var st = dayState(day.n);
+    for (var i = 0; i < day.tasks.length; i++){
+      if (!st.tasks[i]) return day.tasks[i].text;
+    }
+    for (var j = 0; j < st.custom.length; j++){
+      if (!st.custom[j].done) return st.custom[j].text;
+    }
+    return null;
+  }
+
+  /* ---------------- прогресс ---------------- */
+  function renderHero(){
+    var t = totals();
+    var pct = t.daysTotal ? Math.round(t.daysDone / t.daysTotal * 100) : 0;
+    var C = 2 * Math.PI * 52;
+    var ring = document.getElementById('ringFg');
+    ring.setAttribute('stroke-dasharray', C.toFixed(1));
+    ring.setAttribute('stroke-dashoffset', (C * (1 - pct/100)).toFixed(1));
+    document.getElementById('ringPct').textContent = pct + '%';
+
+    var notes = loadNotes();
+    var open = notes.filter(function(n){ return !n.resolved; }).length;
+    var cur = currentDay();
+    var chips = [
+      '<span class="chip">дней <b>' + t.daysDone + '</b>/' + t.daysTotal + '</span>',
+      '<span class="chip">задач <b>' + t.taskDone + '</b>/' + t.tasks + '</span>',
+      '<span class="chip">прошло <b>' + daysSince(PLAN.start) + '</b> дн. с ' + esc(PLAN.start) + '</span>'
+    ];
+    if (t.avg != null) chips.push('<span class="chip">средний собес <b>' + t.avg.toFixed(1) + '</b>/10</span>');
+    chips.push('<span class="chip' + (open ? ' accent' : '') + '">вопросов из книги <b>' + open + '</b></span>');
+    document.getElementById('chips').innerHTML = chips.join('');
+
+    var ns = document.getElementById('nextStep');
+    if (!cur){
+      ns.innerHTML = '<b>План пройден целиком.</b> Дальше — только практика и собеседования.';
+    } else {
+      var nt = nextTask(cur);
+      ns.innerHTML = '<span>Сейчас: <b>день ' + cur.n + '</b> · ' + esc(cur.title) + '</span>' +
+        (nt ? '<span>· следующий шаг: <b>' + esc(nt) + '</b></span>' : '<span>· все задачи дня закрыты — отметить день?</span>') +
+        '<button class="btn small" data-goto="' + cur.n + '">Открыть день</button>';
+    }
+  }
+
+  /* ---------------- рендер плана ---------------- */
+  function chapterFor(n){
+    var map = {1:'ch2', 2:'ch3', 3:'ch4', 4:'ch5', 5:'ch6'};
+    return map[n] || null;
+  }
+  function visibleText(d, st){
+    var parts = [d.title, d.summary, d.kind];
+    d.tasks.forEach(function(t){ parts.push(t.text); });
+    d.questions.forEach(function(q){ parts.push(q); });
+    d.theory.forEach(function(t){ parts.push(t.title); });
+    st.custom.forEach(function(c){ parts.push(c.text); });
+    parts.push(d.notes, st.note);
+    return parts.join(' ').toLowerCase();
+  }
+
+  function renderDay(d){
+    var st = dayState(d.n);
+    var p = dayProgress(d.n);
+    var cur = currentDay();
+    var cls = 'day' + (st.done ? ' done' : '') + (cur && cur.n === d.n ? ' current' : '') + (openDays[d.n] ? ' open' : '');
+    var pct = p.total ? Math.round(p.done / p.total * 100) : 0;
+    var statusLabel = st.done ? 'готово' : (p.done > 0 ? 'в работе' : 'не начат');
+    var statusCls = st.done ? 'done' : (p.done > 0 ? 'work' : '');
+    var ch = chapterFor(d.n);
+
+    var h = '';
+    h += '<article class="' + cls + '" data-day="' + d.n + '" id="day-' + d.n + '">';
+    h +=   '<div class="day-head">';
+    h +=     '<div class="day-num">' + d.n + '</div>';
+    h +=     '<div class="day-title">' + esc(d.title) + '</div>';
+    h +=     '<span class="pill ' + statusCls + '">' + statusLabel + '</span>';
+    h +=   '</div>';
+    h +=   '<div class="day-sub">' + esc(d.kind || '') + '</div>';
+    h +=   '<div class="day-meta">';
+    h +=     '<div class="mini-bar"><i style="width:' + pct + '%"></i></div>';
+    h +=     '<span class="muted">' + p.done + '/' + p.total + '</span>';
+    if (st.score != null && !isNaN(st.score)) h += '<span class="score">' + st.score + '/10</span>';
+    h +=   '</div>';
+
+    h +=   '<div class="day-body">';
+    h +=     '<p class="summary">' + esc(d.summary) + '</p>';
+
+    h +=     '<h4>Задачи</h4><ul class="tasks">';
+    d.tasks.forEach(function(t, i){
+      var checked = !!st.tasks[i];
+      h += '<li class="' + (checked ? 'checked' : '') + '">' +
+           '<input type="checkbox" id="t-' + d.n + '-' + i + '" data-task="' + i + '"' + (checked ? ' checked' : '') + '>' +
+           '<label for="t-' + d.n + '-' + i + '">' + esc(t.text) + '</label></li>';
+    });
+    st.custom.forEach(function(c){
+      var cid = 'ct-' + c.id;
+      h += '<li class="' + (c.done ? 'checked' : '') + '">' +
+           '<input type="checkbox" id="' + esc(cid) + '" data-custom="' + esc(c.id) + '"' + (c.done ? ' checked' : '') + '>' +
+           '<label for="' + esc(cid) + '">' + esc(c.text) + '</label>' +
+           '<button class="del" data-delcustom="' + esc(c.id) + '" title="Удалить">×</button></li>';
+    });
+    h +=     '</ul>';
+    h +=     '<div class="add-task"><input type="text" placeholder="Своя задача…" data-addinput="' + d.n + '">' +
+             '<button class="btn small" data-addtask="' + d.n + '">Добавить</button></div>';
+
+    if (d.questions.length){
+      h += '<h4>Вопросы к собеседованию</h4><ul class="qa">';
+      d.questions.forEach(function(q){ h += '<li>' + esc(q) + '</li>'; });
+      h += '</ul>';
+    }
+    if (d.theory.length){
+      h += '<h4>Теория</h4><ul class="links">';
+      d.theory.forEach(function(t){
+        h += '<li>' + (t.url ? '<a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + esc(t.title) + '</a>' : esc(t.title)) + '</li>';
+      });
+      h += '</ul>';
+    }
+    if (d.notes){
+      h += '<h4>Итоги дня из плана</h4><div class="written">' + esc(d.notes) + '</div>';
+    }
+
+    h +=     '<h4>Мой итог</h4>';
+    h +=     '<div class="row" style="margin-bottom:8px">' +
+             '<label class="muted" for="s-' + d.n + '">Мини-собес:</label>' +
+             '<input class="score-in" type="number" min="0" max="10" step="0.1" id="s-' + d.n + '" placeholder="—" value="' +
+             (st.score != null && !isNaN(st.score) ? st.score : '') + '" data-score="' + d.n + '">' +
+             '<span class="muted">/10</span></div>';
+    h +=     '<textarea class="note-area" placeholder="Что понял, что не понял, к чему вернуться…" data-note="' + d.n + '">' + esc(st.note) + '</textarea>';
+
+    h +=     '<h4>Мои вопросы из книги</h4>';
+    h +=     '<div class="book-questions" data-bookq="' + d.n + '"></div>';
+
+    h +=     '<div class="day-actions">';
+    h +=       '<button class="btn' + (st.done ? '' : ' primary') + '" data-done="' + d.n + '">' + (st.done ? 'Снять «готово»' : 'Отметить день готовым') + '</button>';
+    if (ch) h += '<a class="btn" href="../theory/book.html#' + ch + '" target="_blank" rel="noopener">Читать в книге</a>';
+    h +=     '</div>';
+    h +=   '</div>';
+    h += '</article>';
+    return h;
+  }
+
+  function renderPlan(){
+    var total = totals();
+    var cur = currentDay();
+    var html = '';
+    PLAN.sprints.forEach(function(sp){
+      var daysDone = 0;
+      sp.days.forEach(function(n){ if (dayState(n).done) daysDone++; });
+      var pct = sp.days.length ? Math.round(daysDone / sp.days.length * 100) : 0;
+      html += '<section class="sprint">';
+      html +=   '<div class="sprint-head"><h2>' + esc(sp.title) + '</h2>' +
+                '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
+                '<span class="muted">' + daysDone + '/' + sp.days.length + ' дней</span></div>';
+      html +=   '<div class="grid">';
+      sp.days.forEach(function(n){ html += renderDay(planDay(n)); });
+      html +=   '</div></section>';
+    });
+    document.getElementById('sprints').innerHTML = html;
+    applyFilters();
+    renderBookQuestionsPerDay();
+  }
+
+  function applyFilters(){
+    var q = UI.search.trim().toLowerCase();
+    var shown = 0;
+    PLAN.days.forEach(function(d){
+      var el = document.getElementById('day-' + d.n);
+      if (!el) return;
+      var st = dayState(d.n);
+      var match = true;
+      if (q && visibleText(d, st).indexOf(q) === -1) match = false;
+      if (UI.filter === 'todo' && st.done) match = false;
+      if (UI.filter === 'done' && !st.done) match = false;
+      el.classList.toggle('hidden', !match);
+      if (match) shown++;
+    });
+    // спрятать пустые спринты
+    document.querySelectorAll('.sprint').forEach(function(sec){
+      var any = sec.querySelector('.day:not(.hidden)');
+      sec.style.display = any ? '' : 'none';
+    });
+    document.getElementById('searchHint').textContent = q || UI.filter !== 'all'
+      ? 'показано дней: ' + shown : '';
+  }
+
+  function renderBookQuestionsPerDay(){
+    var notes = loadNotes();
+    document.querySelectorAll('[data-bookq]').forEach(function(box){
+      var n = Number(box.getAttribute('data-bookq'));
+      var ch = chapterFor(n);
+      var mine = notes.filter(function(x){ return x.chapterId === ch; });
+      if (!mine.length){ box.innerHTML = '<span class="muted">Пока нет заметок из этой главы. Выдели фразу в книге → «Заметка».</span>'; return; }
+      box.innerHTML = mine.map(function(x){
+        return '<div class="written" style="margin-bottom:6px"><span class="muted">' + esc(x.headingTitle || '') + ' · ' +
+          (x.resolved ? 'закрыт' : 'открыт') + '</span>\n' + esc(x.quote) + '\n\nВопрос: ' + esc(x.text) +
+          (x.answer ? '\n\nОтвет: ' + esc(x.answer) : '') + '</div>';
+      }).join('');
+    });
+  }
+
+  /* ---------------- события плана ---------------- */
+  var sprintsBox = document.getElementById('sprints');
+  sprintsBox.addEventListener('click', function(e){
+    var t = e.target;
+
+    var goto = t.closest('[data-goto]');
+    if (goto){
+      var n = Number(goto.getAttribute('data-goto'));
+      openDays[n] = true;
+      renderPlan();
+      var el = document.getElementById('day-' + n);
+      if (el){ el.scrollIntoView({block:'start'}); }
+      return;
+    }
+
+    var addBtn = t.closest('[data-addtask]');
+    if (addBtn){
+      var day = Number(addBtn.getAttribute('data-addtask'));
+      var input = sprintsBox.querySelector('[data-addinput="' + day + '"]');
+      if (input && input.value.trim()){
+        dayState(day).custom.push({ id: 'c' + Date.now() + Math.random().toString(36).slice(2,6), text: input.value.trim(), done: false });
+        saveState();
+        renderPlan();
+        var again = sprintsBox.querySelector('[data-addinput="' + day + '"]');
+        if (again) again.focus();
+      }
+      return;
+    }
+
+    var del = t.closest('[data-delcustom]');
+    if (del){
+      var id = del.getAttribute('data-delcustom');
+      var card = del.closest('.day');
+      var dn = Number(card.getAttribute('data-day'));
+      dayState(dn).custom = dayState(dn).custom.filter(function(c){ return c.id !== id; });
+      saveState(); renderPlan(); renderHero(); return;
+    }
+
+    var doneBtn = t.closest('[data-done]');
+    if (doneBtn){
+      var d = Number(doneBtn.getAttribute('data-done'));
+      var st = dayState(d);
+      st.done = !st.done;
+      if (st.done && !st.doneAt) st.doneAt = todayISO();
+      if (!st.done) delete st.doneAt;
+      saveState(); renderPlan(); renderHero(); return;
+    }
+
+    if (t.matches('input[type=checkbox][data-task]')){
+      var cardEl = t.closest('.day');
+      var dayN = Number(cardEl.getAttribute('data-day'));
+      var idx = Number(t.getAttribute('data-task'));
+      dayState(dayN).tasks[idx] = t.checked;
+      saveState(); 
+      var li = t.closest('li'); if (li) li.classList.toggle('checked', t.checked);
+      // пересобрать карточку только если она открыта, чтобы обновить прогресс
+      openDays[dayN] = true;
+      renderPlan(); renderHero();
+      return;
+    }
+    if (t.matches('input[type=checkbox][data-custom]')){
+      var cid = t.getAttribute('data-custom');
+      var cardEl2 = t.closest('.day');
+      var dayN2 = Number(cardEl2.getAttribute('data-day'));
+      dayState(dayN2).custom.forEach(function(c){ if (c.id === cid) c.done = t.checked; });
+      saveState(); openDays[dayN2] = true; renderPlan(); renderHero(); return;
+    }
+
+    var head = t.closest('.day-head');
+    if (head){
+      var card3 = head.closest('.day');
+      var n3 = Number(card3.getAttribute('data-day'));
+      openDays[n3] = !openDays[n3];
+      renderPlan();
+      var el3 = document.getElementById('day-' + n3);
+      if (openDays[n3] && el3) el3.scrollIntoView({block:'nearest'});
+      return;
+    }
+  });
+
+  document.addEventListener('click', function(e){
+    var g = e.target.closest ? e.target.closest('[data-goto]') : null;
+    if (!g) return;
+    var n = Number(g.getAttribute('data-goto'));
+    openDays[n] = true;
+    renderPlan();
+    var el = document.getElementById('day-' + n);
+    if (el) el.scrollIntoView({block:'start'});
+  });
+  sprintsBox.addEventListener('change', function(e){
+    var t = e.target;
+    if (t.matches('input[data-score]')){
+      var n = Number(t.getAttribute('data-score'));
+      var v = t.value === '' ? null : Number(t.value);
+      dayState(n).score = (v != null && !isNaN(v)) ? v : null;
+      saveState(); renderHero(); renderStats();
+    }
+  });
+  sprintsBox.addEventListener('input', function(e){
+    var t = e.target;
+    if (t.matches('textarea[data-note]')){
+      var n = Number(t.getAttribute('data-note'));
+      dayState(n).note = t.value;
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(saveState, 350);
+    }
+  });
+  var noteTimer = null;
+
+  /* ---------------- поиск / фильтр ---------------- */
+  document.getElementById('search').addEventListener('input', function(e){
+    UI.search = e.target.value; applyFilters();
+  });
+  document.getElementById('filter').addEventListener('change', function(e){
+    UI.filter = e.target.value; applyFilters();
+  });
+
+  /* ---------------- заметки ---------------- */
+  function noteDate(n){
+    try { return new Date(n.createdAt).toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit', year:'2-digit'}); }
+    catch(e){ return ''; }
+  }
+  function renderNotes(){
+    var list = loadNotes();
+    var box = document.getElementById('notesList');
+    if (UI.notesOpenOnly) list = list.filter(function(n){ return !n.resolved; });
+    list = list.slice().sort(function(a,b){
+      if (!!a.resolved !== !!b.resolved) return a.resolved ? 1 : -1;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+    if (!list.length){
+      box.innerHTML = '<div class="empty"><b>Заметок пока нет.</b><br>Открой книгу, выдели фразу мышкой (или пальцем на телефоне) — появится кнопка «Заметка».<br>' +
+        'Вопрос сохранится, и книга подсветит это место, а он появится здесь.</div>';
+      return;
+    }
+    // ссылка на книгу: страница theory/book.html, а в ней — якорь раздела
+    var base = '../theory/book.html';
+    box.innerHTML = list.map(function(n){
+      var href = base + (n.chapterId ? '#' + esc(n.chapterId) : '');
+      return '<div class="note' + (n.resolved ? ' resolved' : '') + '">' +
+        '<blockquote>' + esc(n.quote) + '</blockquote>' +
+        '<p class="q">' + esc(n.text) + '</p>' +
+        (n.answer ? '<div class="a"><b>Ответ:</b> ' + esc(n.answer) + '</div>' : '') +
+        '<div class="note-meta">' +
+          '<span>' + esc(n.headingTitle || '') + '</span>' +
+          '<span>' + noteDate(n) + '</span>' +
+          (n.resolved ? '<span style="color:var(--good)">закрыт</span>' : '<span style="color:var(--accent2)">открыт</span>') +
+          '<a href="' + href + '" target="_blank" rel="noopener">Открыть в книге</a>' +
+        '</div></div>';
+    }).join('');
+    document.getElementById('searchHint').textContent = '';
+  }
+  document.getElementById('notesFilterBtn').addEventListener('click', function(e){
+    UI.notesOpenOnly = !UI.notesOpenOnly;
+    e.target.textContent = UI.notesOpenOnly ? 'Показать все' : 'Только открытые';
+    renderNotes();
+  });
+  document.getElementById('notesCopyBtn').addEventListener('click', function(){
+    var list = loadNotes().filter(function(n){ return !n.resolved; });
+    if (!list.length){ alert('Открытых вопросов нет.'); return; }
+    var md = '## Вопросы по теории\n\n';
+    list.forEach(function(n){
+      md += '### ' + (n.headingTitle || 'Раздел') + '\n\n> ' + n.quote.replace(/\n/g, ' ') + '\n\n' + n.text + '\n\n';
+    });
+    copyText(md).then(function(){
+      var b = document.getElementById('notesCopyBtn');
+      var old = b.textContent; b.textContent = 'Скопировано ✓';
+      setTimeout(function(){ b.textContent = old; }, 1600);
+    });
+  });
+  document.getElementById('notesExportBtn').addEventListener('click', function(){
+    download('book-notes.json', JSON.stringify(loadNotes(), null, 2));
+  });
+
+  /* ---------------- статистика ---------------- */
+  function renderStats(){
+    var t = totals();
+    var notes = loadNotes();
+    var open = notes.filter(function(n){ return !n.resolved; }).length;
+    var cards = [
+      { v: t.daysDone + '/' + t.daysTotal, l: 'дней пройдено' },
+      { v: t.taskDone + '/' + t.tasks, l: 'задач закрыто' },
+      { v: t.avg != null ? t.avg.toFixed(1) : '—', l: 'средний мини-собес, из 10' },
+      { v: notes.length, l: 'заметок в книге (' + open + ' открытых)' },
+      { v: daysSince(PLAN.start), l: 'дней с начала плана' }
+    ];
+    document.getElementById('statCards').innerHTML = cards.map(function(c){
+      return '<div class="stat"><b>' + esc(c.v) + '</b><span>' + esc(c.l) + '</span></div>';
+    }).join('');
+
+    var rows = '';
+    PLAN.days.forEach(function(d){
+      var st = dayState(d.n);
+      if (st.score == null || isNaN(st.score)) return;
+      var pct = Math.max(0, Math.min(100, st.score * 10));
+      var color = st.score >= 7 ? 'var(--good)' : (st.score >= 5 ? 'var(--accent2)' : 'var(--warn)');
+      rows += '<div class="score-row"><span class="lbl">День ' + d.n + '. ' + esc(d.title) + '</span>' +
+        '<span class="track"><i style="width:' + pct + '%;background:' + color + '"></i></span>' +
+        '<span class="val">' + st.score + '</span></div>';
+    });
+    document.getElementById('scores').innerHTML = rows
+      ? '<h3 style="font-size:15px;margin-bottom:8px">Мини-собесы по дням</h3>' + rows
+      : '<span class="muted">Оценок пока нет.</span>';
+
+    // сводка слабых мест из плана
+    var weak = [];
+    PLAN.days.forEach(function(d){
+      var st = dayState(d.n);
+      if (st.score != null && st.score < 7) weak.push('день ' + d.n + ' (' + st.score + ')');
+    });
+    if (weak.length){
+      document.getElementById('scores').innerHTML += '<p class="hint" style="margin:14px 0 0">Ниже 7: ' + esc(weak.join(', ')) + '</p>';
+    }
+  }
+
+  /* ---------------- вкладки ---------------- */
+  function showView(view){
+    UI.view = view;
+    document.querySelectorAll('.tab').forEach(function(b){
+      b.classList.toggle('active', b.getAttribute('data-view') === view);
+    });
+    ['plan','notes','stats'].forEach(function(v){
+      document.getElementById('view-' + v).hidden = (v !== view);
+    });
+    if (view === 'notes') renderNotes();
+    if (view === 'stats') renderStats();
+    if (view === 'plan'){ renderHero(); renderBookQuestionsPerDay(); }
+  }
+  document.querySelectorAll('.tab').forEach(function(b){
+    b.addEventListener('click', function(){ showView(b.getAttribute('data-view')); });
+  });
+
+  /* ---------------- тема ---------------- */
+  var THEME = localStorage.getItem(THEME_KEY) || 'dark';
+  document.documentElement.setAttribute('data-theme', THEME);
+  document.getElementById('themeBtn').addEventListener('click', function(){
+    THEME = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', THEME);
+    try { localStorage.setItem(THEME_KEY, THEME); } catch(e){}
+  });
+
+  /* ---------------- модалка ---------------- */
+  var modal = document.getElementById('modal');
+  var modalBox = document.getElementById('modalBox');
+  function closeModal(){ modal.hidden = true; modalBox.innerHTML = ''; }
+  modal.addEventListener('click', function(e){ if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+  function exportAll(){
+    var payload = {
+      app: 'booking-tracker',
+      exportedAt: new Date().toISOString(),
+      tracker: state,
+      bookNotes: loadNotes()
+    };
+    download('backend-tracker-export.json', JSON.stringify(payload, null, 2));
+  }
+  function openSettings(){
+    modalBox.innerHTML =
+      '<h3>Настройки и данные</h3>' +
+      '<p>Прогресс и заметки хранятся в localStorage этого браузера. Чтобы перенести на другое устройство — экспортируй файл и импортируй там.</p>' +
+      '<div class="file-row">' +
+        '<button class="btn" id="mExport">Экспортировать всё</button>' +
+        '<label class="btn" for="mImport">Импортировать файл</label>' +
+        '<input type="file" id="mImport" accept="application/json" hidden>' +
+      '</div>' +
+      '<hr class="sep">' +
+      '<p><b>Сбросить прогресс плана</b> — вернёт отметки к состоянию learning-plan.md. Заметки из книги не трогает.</p>' +
+      '<div class="actions">' +
+        '<button class="btn danger" id="mReset">Сбросить прогресс</button>' +
+        '<button class="btn" id="mClose">Закрыть</button>' +
+      '</div>' +
+      '<hr class="sep">' +
+      '<p class="muted">Если открываешь файлы локально (file://), браузер может держать хранилище отдельно для разных профилей. Стабильнее — открывать через <code>http://localhost</code> или по ссылке GitHub Pages.</p>';
+    modal.hidden = false;
+    document.getElementById('mClose').onclick = closeModal;
+    document.getElementById('mExport').onclick = exportAll;
+    document.getElementById('mReset').onclick = function(){
+      if (!confirm('Сбросить прогресс плана? Отметки задач, оценки и тексты заметок дней пропадут.')) return;
+      state = defaultState();
+      saveState();
+      closeModal(); renderPlan(); renderHero(); renderStats();
+    };
+    document.getElementById('mImport').onchange = function(e){
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(){
+        try {
+          var data = JSON.parse(reader.result);
+          if (data.tracker && data.tracker.days){
+            Object.keys(data.tracker.days).forEach(function(n){
+              if (state.days[n]) state.days[n] = data.tracker.days[n];
+            });
+            saveState();
+          }
+          if (Array.isArray(data.bookNotes)){
+            saveNotes(data.bookNotes);
+          }
+          closeModal(); renderPlan(); renderHero(); renderStats(); renderNotes();
+        } catch(err){
+          alert('Не удалось прочитать файл: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    };
+  }
+  document.getElementById('settingsBtn').addEventListener('click', openSettings);
+
+  /* ---------------- старт ---------------- */
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') { closeModal(); }
+  });
+  window.addEventListener('storage', function(e){
+    if (e.key === NOTES_KEY){ renderHero(); renderBookQuestionsPerDay(); if (UI.view === 'notes') renderNotes(); }
+  });
+  renderPlan();
+  renderHero();
+  renderStats();
+})();
+</script>
+</body>
+</html>

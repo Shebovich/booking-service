@@ -160,6 +160,64 @@ mark{background:color-mix(in srgb, var(--accent2) 30%, transparent); color:inher
   .print-toc h2{break-before:auto; font-size:16pt; margin:0 0 .8em}
   .print-toc ol{font-size:11pt; line-height:1.7; padding-left:1.4em}
 }
+
+/* ---------- заметки и вопросы к тексту ---------- */
+mark.note-hl{background:color-mix(in srgb, var(--accent2) 26%, transparent); border-bottom:2px solid var(--accent2);
+  border-radius:2px; cursor:pointer; padding:0 .04em}
+mark.note-hl.resolved{background:color-mix(in srgb, var(--good) 20%, transparent); border-bottom-color:var(--good)}
+mark.note-hl.flash{animation:nhl .9s ease}
+@keyframes nhl{0%{background:var(--accent)}100%{background:color-mix(in srgb, var(--accent2) 26%, transparent)}}
+a.btn{text-decoration:none; display:inline-block}
+.sel-btn{position:fixed; z-index:45; background:var(--accent); color:#0d1020; border:0; border-radius:8px;
+  padding:6px 11px; font-family:var(--sans); font-size:13px; font-weight:600; cursor:pointer;
+  box-shadow:0 6px 22px rgba(0,0,0,.35)}
+html[data-theme="light"] .sel-btn{color:#fff}
+.sel-btn[hidden]{display:none}
+.drawer{position:fixed; top:52px; right:0; bottom:0; width:min(420px,100%); z-index:46; background:var(--bg2);
+  border-left:1px solid var(--line); display:flex; flex-direction:column; transform:translateX(103%);
+  transition:transform .2s ease; pointer-events:none}
+.drawer.open{transform:none; pointer-events:auto}
+@media (max-width:760px){.drawer{width:100%}}
+.drawer-head{display:flex; align-items:center; gap:8px; padding:11px 13px; border-bottom:1px solid var(--line);
+  font-family:var(--sans); font-size:14px}
+.drawer-head .count{color:var(--fg3); font-size:12px}
+.drawer-head .btn{margin-left:auto}
+.drawer-list{flex:1; overflow-y:auto; padding:11px; display:flex; flex-direction:column; gap:9px}
+.drawer-foot{padding:9px 11px; border-top:1px solid var(--line); display:flex; gap:7px; flex-wrap:wrap}
+.drawer-empty{font-family:var(--sans); font-size:13px; color:var(--fg3); line-height:1.6; padding:18px 10px; text-align:center}
+.note-card{background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:10px 12px}
+.note-card.resolved{opacity:.65}
+.note-card .nq{margin:0 0 6px; padding-left:9px; border-left:3px solid var(--accent2); font-family:var(--serif);
+  font-size:14px; color:var(--fg2)}
+.note-card.resolved .nq{border-left-color:var(--good)}
+.note-card .nt{margin:0 0 6px; font-size:14px; white-space:pre-wrap; font-family:var(--serif)}
+.note-card .na{margin:0 0 6px; font-family:var(--serif); font-size:13.5px; white-space:pre-wrap; color:var(--fg2);
+  background:var(--bg3); border-left:3px solid var(--good); padding:6px 9px; border-radius:0 7px 7px 0}
+.note-card .nm{display:flex; gap:7px; align-items:center; flex-wrap:wrap; font-family:var(--sans); font-size:11.5px;
+  color:var(--fg3)}
+.note-card .nm .sp{margin-left:auto}
+.link-btn{background:none; border:0; color:var(--fg3); cursor:pointer; font-size:12px; padding:2px 4px;
+  border-radius:5px; font-family:var(--sans)}
+.link-btn:hover{color:var(--accent); background:var(--bg3)}
+.modal{position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.55); display:flex; align-items:center;
+  justify-content:center; padding:16px}
+.modal[hidden]{display:none}
+.modal-box{background:var(--bg2); border:1px solid var(--line2); border-radius:14px; padding:18px;
+  width:min(620px,100%); max-height:90vh; overflow:auto; font-family:var(--sans); font-size:13.5px}
+.modal-box .mq{font-family:var(--serif); font-size:16px; color:var(--fg2); border-left:3px solid var(--accent2);
+  padding-left:10px; margin:0 0 14px; max-height:150px; overflow:auto}
+.modal-box label{display:block; font-size:11.5px; color:var(--fg3); text-transform:uppercase; letter-spacing:.06em;
+  margin:10px 0 5px}
+.modal-box textarea{width:100%; min-height:92px; resize:vertical; background:var(--bg3);
+  border:1px solid var(--line); border-radius:9px; padding:9px 11px; color:var(--fg); font-family:var(--serif);
+  font-size:15px; line-height:1.55}
+.modal-box textarea:focus{outline:2px solid var(--accent); outline-offset:1px}
+.modal-box .row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:14px}
+.modal-box .cb{display:flex; gap:8px; align-items:center; text-transform:none; letter-spacing:0;
+  font-size:13px; color:var(--fg2); margin-top:12px}
+.modal-box .btn.primary{background:var(--accent); border-color:var(--accent); color:#0d1020; font-weight:600}
+html[data-theme="light"] .modal-box .btn.primary{color:#fff}
+@media print{ .sel-btn,.drawer,.modal{display:none!important} mark.note-hl{background:#fff3c4} }
 </style>
 </head>
 <body>
@@ -170,6 +228,8 @@ mark{background:color-mix(in srgb, var(--accent2) 30%, transparent); color:inher
   <div class="bar-actions">
     <button id="fsDown" class="btn" title="Мельче текст">A−</button>
     <button id="fsUp" class="btn" title="Крупнее текст">A+</button>
+    <button id="notesBtn" class="btn" title="Мои заметки и вопросы к тексту">Заметки <span id="notesBadge">0</span></button>
+    <a class="btn" href="../tracker/index.html" title="Трекер задач">Трекер</a>
     <button id="themeBtn" class="btn" title="Тёмная / светлая тема">◐</button>
   </div>
   <div id="progress"></div>
@@ -215,7 +275,7 @@ mark{background:color-mix(in srgb, var(--accent2) 30%, transparent); color:inher
     </nav>
 
     <section>
-      <h2 class="no-toc" style="border-top:0;padding-top:0">Как читать эту книгу</h2>
+      <h2 class="no-toc" id="intro" style="border-top:0;padding-top:0">Как читать эту книгу</h2>
       <p class="lead">Ты senior Android. Значит, половина слов здесь тебе знакома по смыслу, но в бэкенде у них другие последствия. Поэтому книга построена не как список фич, а как ответы на три вопроса по каждой теме: <mark>что происходит внутри</mark>, <mark>что будет, если сделать иначе</mark>, <mark>как об этом спросят</mark>.</p>
 
       <p>Читать перед сном — нормально, но пассивное чтение почти не запоминается. Один и тот же текст даёт в разы больше, если после главы честно ответить на вопросы из блока в конце, а на следующий день просто пролистать заголовки и вспомнить, что под ними. Первый проход — понимание, второй — память.</p>
@@ -1690,6 +1750,479 @@ docker exec booking-postgres psql -U booking -d booking -c "select version, desc
     });
   })();
 
+})();
+</script>
+
+<!-- ============ заметки к тексту ============ -->
+<button id="selBtn" class="sel-btn" hidden>Заметка</button>
+
+<aside id="notesDrawer" class="drawer" aria-label="Заметки и вопросы к тексту">
+  <div class="drawer-head">
+    <strong>Заметки</strong><span class="count" id="drawerCount"></span>
+    <button class="btn" id="drawerClose" title="Закрыть">✕</button>
+  </div>
+  <div class="drawer-list" id="drawerList"></div>
+  <div class="drawer-foot">
+    <button class="btn" id="drawerCopy">Скопировать открытые вопросы</button>
+    <button class="btn" id="drawerExport">Экспорт JSON</button>
+  </div>
+</aside>
+
+<div class="modal" id="noteModal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <p class="mq" id="nmQuote"></p>
+    <label for="nmText">Вопрос или заметка</label>
+    <textarea id="nmText" placeholder="Что здесь непонятно? Сформулируй так, чтобы было понятно через месяц."></textarea>
+    <label for="nmAnswer">Ответ (необязательно)</label>
+    <textarea id="nmAnswer" style="min-height:70px" placeholder="Когда разберёшься — впиши сюда ответ одной-двумя строками."></textarea>
+    <label class="cb"><input type="checkbox" id="nmResolved"> Вопрос закрыт</label>
+    <div class="row">
+      <button class="btn primary" id="nmSave">Сохранить</button>
+      <button class="btn" id="nmCancel">Отмена</button>
+      <button class="btn" id="nmDelete" style="margin-left:auto">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Заметки к тексту: выделил фразу → «Заметка» → вопрос. Хранятся в localStorage 'bs.notes',
+   трекер читает этот же ключ. */
+(function(){
+  "use strict";
+  var NOTES_KEY = 'bs.notes';
+  var article = document.getElementById('book');
+  var selBtn = document.getElementById('selBtn');
+  var drawer = document.getElementById('notesDrawer');
+  var drawerList = document.getElementById('drawerList');
+  var drawerCount = document.getElementById('drawerCount');
+  var badge = document.getElementById('notesBadge');
+  var modal = document.getElementById('noteModal');
+  var nmQuote = document.getElementById('nmQuote');
+  var nmText = document.getElementById('nmText');
+  var nmAnswer = document.getElementById('nmAnswer');
+  var nmResolved = document.getElementById('nmResolved');
+  var editingId = null;
+  var pending = null;
+
+  function norm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function uid(){ return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function loadNotes(){
+    try { return JSON.parse(localStorage.getItem(NOTES_KEY) || '[]'); } catch(e){ return []; }
+  }
+  function saveNotes(list){
+    try { localStorage.setItem(NOTES_KEY, JSON.stringify(list)); } catch(e){}
+  }
+  function fmtDate(iso){
+    try { return new Date(iso).toLocaleDateString('ru-RU', {day:'2-digit', month:'2-digit', year:'2-digit'}); }
+    catch(e){ return ''; }
+  }
+
+  /* ---------- поиск раздела и главы ---------- */
+  function headingBefore(node){
+    var el = (node && node.nodeType === 1) ? node : (node && node.parentElement);
+    if (!el || !article.contains(el)) return null;
+    var self = el.closest ? el.closest('h2,h3') : null;
+    if (self && article.contains(self)) return self;
+    var n = el;
+    while (n && n !== article){
+      var s = n.previousElementSibling;
+      while (s){
+        if (s.tagName === 'H2' || s.tagName === 'H3') return s;
+        s = s.previousElementSibling;
+      }
+      n = n.parentElement;
+    }
+    return null;
+  }
+  function chapterOf(heading){
+    if (!heading) return 'intro';
+    if (heading.tagName === 'H2') return heading.id || 'intro';
+    var s = heading.previousElementSibling;
+    while (s){ if (s.tagName === 'H2') return s.id || 'intro'; s = s.previousElementSibling; }
+    return 'intro';
+  }
+  function chapterRoots(chapterId){
+    var h = document.getElementById(chapterId);
+    if (!h) return [article];
+    var roots = [h], el = h.nextElementSibling;
+    while (el && el.tagName !== 'H2'){ roots.push(el); el = el.nextElementSibling; }
+    return roots;
+  }
+
+  /* ---------- нормализованный текст с картой на исходные узлы ---------- */
+  function buildIndex(roots){
+    var chars = [], map = [], lastSpace = true;
+    roots.forEach(function(root){
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: function(n){
+          var p = n.parentElement;
+          if (p && p.closest('script,style')) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      var n;
+      while ((n = w.nextNode())){
+        var t = n.nodeValue;
+        for (var i = 0; i < t.length; i++){
+          var ch = t[i];
+          if (/\s/.test(ch)){
+            if (lastSpace) continue;
+            ch = ' '; lastSpace = true;
+          } else {
+            lastSpace = false;
+          }
+          chars.push(ch);
+          map.push({ node: n, offset: i });
+        }
+      }
+    });
+    return { text: chars.join(''), map: map };
+  }
+  function locate(text, quote, near){
+    if (!quote) return -1;
+    var best = -1, bestD = Infinity, i = text.indexOf(quote);
+    while (i !== -1){
+      var d = (near != null && near >= 0) ? Math.abs(i - near) : i;
+      if (d < bestD){ bestD = d; best = i; }
+      i = text.indexOf(quote, i + 1);
+    }
+    return best;
+  }
+  function findForNote(idx, note){
+    var q = norm(note.quote), pre = norm(note.prefix || ''), suf = norm(note.suffix || '');
+    if (!q) return -1;
+    var best = -1, bestScore = -1, i = idx.text.indexOf(q);
+    while (i !== -1){
+      var sc = 0;
+      if (pre){
+        var before = idx.text.slice(Math.max(0, i - pre.length), i);
+        if (before === pre) sc += 100;
+        else if (before.slice(-12) && before.endsWith(pre.slice(-12))) sc += 30;
+      }
+      if (suf){
+        var after = idx.text.slice(i + q.length, i + q.length + suf.length);
+        if (after === suf) sc += 100;
+        else if (after.startsWith(suf.slice(0, 12))) sc += 30;
+      }
+      if (typeof note.pos === 'number' && note.pos >= 0){
+        sc += Math.max(0, 20 - Math.abs(i - note.pos) / 50);
+      }
+      if (sc > bestScore){ bestScore = sc; best = i; }
+      i = idx.text.indexOf(q, i + 1);
+    }
+    return best;
+  }
+
+  /* ---------- подсветка ---------- */
+  function unwrapHighlights(){
+    var marks = Array.prototype.slice.call(article.querySelectorAll('mark.note-hl'));
+    var parents = [];
+    marks.forEach(function(m){
+      if (!m.isConnected) return;
+      var p = m.parentNode;
+      if (p && parents.indexOf(p) === -1) parents.push(p);
+      p.replaceChild(document.createTextNode(m.textContent), m);
+    });
+    parents.forEach(function(p){ try { p.normalize(); } catch(e){} });
+  }
+  function wrapSegments(idx, pos, len, note){
+    var segs = [], cur = null;
+    for (var i = pos; i < pos + len && i < idx.map.length; i++){
+      var e = idx.map[i];
+      if (!cur || cur.node !== e.node){
+        if (cur) segs.push(cur);
+        cur = { node: e.node, start: e.offset, end: e.offset + 1 };
+      } else {
+        cur.end = e.offset + 1;
+      }
+    }
+    if (cur) segs.push(cur);
+    for (var k = segs.length - 1; k >= 0; k--){
+      var s = segs[k], node = s.node;
+      if (!node || !node.parentNode) continue;
+      var target = node;
+      if (s.start > 0) target = node.splitText(s.start);
+      var length = s.end - s.start;
+      if (length < target.length) target.splitText(length);
+      var mark = document.createElement('mark');
+      mark.className = 'note-hl' + (note.resolved ? ' resolved' : '');
+      mark.dataset.note = note.id;
+      target.parentNode.insertBefore(mark, target);
+      mark.appendChild(target);
+    }
+  }
+  function renderHighlights(){
+    unwrapHighlights();
+    var notes = loadNotes();
+    if (!notes.length) return;
+    var cache = {}, bookIdx = null;
+    notes.forEach(function(n){
+      var ch = n.chapterId || 'intro';
+      var idx = cache[ch];
+      if (!idx){ idx = cache[ch] = buildIndex(chapterRoots(ch)); }
+      var pos = findForNote(idx, n);
+      if (pos < 0){
+        if (!bookIdx) bookIdx = buildIndex([article]);
+        var p2 = findForNote(bookIdx, n);
+        if (p2 >= 0){ wrapSegments(bookIdx, p2, norm(n.quote).length, n); return; }
+        return;
+      }
+      wrapSegments(idx, pos, norm(n.quote).length, n);
+    });
+  }
+
+  /* ---------- выделение текста ---------- */
+  function selectionInfo(){
+    var sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return null;
+    var range = sel.getRangeAt(0);
+    if (!article.contains(range.commonAncestorContainer)) return null;
+    var quote = norm(sel.toString());
+    if (quote.length < 2) return null;
+    var heading = headingBefore(range.startContainer);
+    var chapterId = chapterOf(heading);
+    var idx = buildIndex(chapterRoots(chapterId));
+    var startPos = -1;
+    for (var i = 0; i < idx.map.length; i++){
+      var e = idx.map[i];
+      if (e.node === range.startContainer && e.offset >= range.startOffset){ startPos = i; break; }
+    }
+    var pos = locate(idx.text, quote, startPos);
+    if (pos < 0) return null;
+    return {
+      quote: quote,
+      prefix: idx.text.slice(Math.max(0, pos - 40), pos),
+      suffix: idx.text.slice(pos + quote.length, pos + quote.length + 40),
+      pos: pos,
+      chapterId: chapterId,
+      headingId: heading ? (heading.id || '') : '',
+      headingTitle: heading ? norm(heading.textContent) : 'Вступление'
+    };
+  }
+  function hideSelBtn(){ selBtn.hidden = true; }
+  function updateSelBtn(){
+    pending = selectionInfo();
+    if (!pending){ hideSelBtn(); return; }
+    var sel = window.getSelection();
+    var rect = sel.getRangeAt(0).getBoundingClientRect();
+    var top = rect.bottom + 8;
+    if (top + 40 > window.innerHeight) top = Math.max(8, rect.top - 40);
+    var left = Math.min(window.innerWidth - 96, Math.max(8, rect.right - 70));
+    selBtn.style.left = left + 'px';
+    selBtn.style.top = top + 'px';
+    selBtn.hidden = false;
+  }
+  var selTimer = null;
+  function scheduleSel(){ clearTimeout(selTimer); selTimer = setTimeout(updateSelBtn, 10); }
+  document.addEventListener('mouseup', function(e){
+    if (e.target === selBtn) return;
+    scheduleSel();
+  });
+  document.addEventListener('touchend', function(e){
+    if (e.target === selBtn) return;
+    setTimeout(updateSelBtn, 60);
+  });
+  document.addEventListener('keyup', function(e){
+    if (e.key && e.key.indexOf('Arrow') === 0 || e.key === 'Shift') scheduleSel();
+  });
+  selBtn.addEventListener('mousedown', function(e){ e.preventDefault(); });
+  selBtn.addEventListener('click', function(){
+    if (!pending) return;
+    hideSelBtn();
+    openNew(pending);
+    try { window.getSelection().removeAllRanges(); } catch(e){}
+  });
+
+  /* ---------- модалка ---------- */
+  function openNew(info){
+    editingId = null;
+    nmQuote.textContent = info.quote;
+    nmText.value = '';
+    nmAnswer.value = '';
+    nmResolved.checked = false;
+    document.getElementById('nmDelete').style.display = 'none';
+    modal.hidden = false;
+    pending = info;
+    setTimeout(function(){ nmText.focus(); }, 30);
+  }
+  function openEdit(note){
+    editingId = note.id;
+    nmQuote.textContent = note.quote;
+    nmText.value = note.text || '';
+    nmAnswer.value = note.answer || '';
+    nmResolved.checked = !!note.resolved;
+    document.getElementById('nmDelete').style.display = '';
+    modal.hidden = false;
+    setTimeout(function(){ nmText.focus(); }, 30);
+  }
+  function closeModal(){ modal.hidden = true; editingId = null; }
+  document.getElementById('nmCancel').addEventListener('click', closeModal);
+  modal.addEventListener('click', function(e){ if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !modal.hidden) closeModal();
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !modal.hidden){
+      document.getElementById('nmSave').click();
+    }
+  });
+  document.getElementById('nmSave').addEventListener('click', function(){
+    var text = nmText.value.trim();
+    if (!text){ nmText.focus(); return; }
+    var notes = loadNotes();
+    if (editingId){
+      notes.forEach(function(n){
+        if (n.id === editingId){
+          n.text = text;
+          n.answer = nmAnswer.value.trim();
+          n.resolved = nmResolved.checked;
+          n.updatedAt = new Date().toISOString();
+        }
+      });
+    } else {
+      var info = pending || {};
+      notes.push({
+        id: uid(),
+        quote: info.quote || nmQuote.textContent,
+        prefix: info.prefix || '',
+        suffix: info.suffix || '',
+        pos: (typeof info.pos === 'number') ? info.pos : -1,
+        chapterId: info.chapterId || 'intro',
+        headingId: info.headingId || '',
+        headingTitle: info.headingTitle || '',
+        text: text,
+        answer: nmAnswer.value.trim(),
+        resolved: nmResolved.checked,
+        createdAt: new Date().toISOString()
+      });
+    }
+    saveNotes(notes);
+    closeModal();
+    renderHighlights();
+    renderDrawer();
+    pending = null;
+  });
+  document.getElementById('nmDelete').addEventListener('click', function(){
+    if (!editingId) return;
+    if (!confirm('Удалить эту заметку?')) return;
+    saveNotes(loadNotes().filter(function(n){ return n.id !== editingId; }));
+    closeModal();
+    renderHighlights();
+    renderDrawer();
+  });
+
+  /* ---------- панель заметок ---------- */
+  function renderDrawer(){
+    var notes = loadNotes();
+    var open = notes.filter(function(n){ return !n.resolved; });
+    badge.textContent = open.length;
+    document.getElementById('notesBtn').title =
+      'Открытых вопросов: ' + open.length + ', всего заметок: ' + notes.length;
+    drawerCount.textContent = open.length + ' откр. / ' + notes.length;
+    var sorted = notes.slice().sort(function(a, b){
+      if (!!a.resolved !== !!b.resolved) return a.resolved ? 1 : -1;
+      return (b.createdAt || '').localeCompare(a.createdAt || '');
+    });
+    if (!sorted.length){
+      drawerList.innerHTML = '<div class="drawer-empty">Пока пусто.<br><br>Выдели фразу в тексте — появится кнопка «Заметка».<br>' +
+        'Вопрос сохранится, место в книге подсветится, а заметка будет видна здесь и в трекере.</div>';
+      return;
+    }
+    drawerList.innerHTML = sorted.map(function(n){
+      return '<div class="note-card' + (n.resolved ? ' resolved' : '') + '">' +
+        '<p class="nq">' + esc(n.quote) + '</p>' +
+        '<p class="nt">' + esc(n.text) + '</p>' +
+        (n.answer ? '<p class="na"><b>Ответ:</b> ' + esc(n.answer) + '</p>' : '') +
+        '<div class="nm">' +
+          '<span>' + esc(n.headingTitle || '') + '</span>' +
+          '<span>' + fmtDate(n.createdAt) + '</span>' +
+          '<span class="sp"></span>' +
+          '<button class="link-btn" data-act="go" data-id="' + esc(n.id) + '">Перейти</button>' +
+          '<button class="link-btn" data-act="edit" data-id="' + esc(n.id) + '">Править</button>' +
+          '<button class="link-btn" data-act="toggle" data-id="' + esc(n.id) + '">' + (n.resolved ? 'Открыть' : 'Закрыть') + '</button>' +
+          '<button class="link-btn" data-act="del" data-id="' + esc(n.id) + '">Удалить</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+  drawerList.addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('[data-act]') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-id');
+    var act = b.getAttribute('data-act');
+    var notes = loadNotes();
+    var note = notes.filter(function(n){ return n.id === id; })[0];
+    if (!note) return;
+    if (act === 'edit'){ openEdit(note); return; }
+    if (act === 'toggle'){
+      note.resolved = !note.resolved;
+      saveNotes(notes); renderHighlights(); renderDrawer(); return;
+    }
+    if (act === 'del'){
+      if (!confirm('Удалить эту заметку?')) return;
+      saveNotes(notes.filter(function(n){ return n.id !== id; }));
+      renderHighlights(); renderDrawer(); return;
+    }
+    if (act === 'go'){
+      var mark = article.querySelector('mark.note-hl[data-note="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+      if (mark){
+        mark.scrollIntoView({block:'center'});
+        mark.classList.add('flash');
+        setTimeout(function(){ mark.classList.remove('flash'); }, 1000);
+      } else {
+        var h = note.chapterId ? document.getElementById(note.chapterId) : null;
+        if (h) h.scrollIntoView({block:'start'});
+      }
+    }
+  });
+
+  document.getElementById('notesBtn').addEventListener('click', function(){
+    drawer.classList.toggle('open');
+    if (drawer.classList.contains('open')) renderDrawer();
+  });
+  document.getElementById('drawerClose').addEventListener('click', function(){
+    drawer.classList.remove('open');
+  });
+  article.addEventListener('click', function(e){
+    var m = e.target.closest ? e.target.closest('mark.note-hl') : null;
+    if (!m) return;
+    var note = loadNotes().filter(function(n){ return n.id === m.dataset.note; })[0];
+    if (note) openEdit(note);
+  });
+  document.getElementById('drawerCopy').addEventListener('click', function(){
+    var open = loadNotes().filter(function(n){ return !n.resolved; });
+    if (!open.length){ alert('Открытых вопросов нет.'); return; }
+    var md = '## Вопросы по теории\n\n';
+    open.forEach(function(n){
+      md += '### ' + (n.headingTitle || 'Раздел') + '\n\n> ' + norm(n.quote) + '\n\n' + n.text + '\n\n';
+    });
+    var btn = this, old = btn.textContent;
+    var done = function(){ btn.textContent = 'Скопировано'; setTimeout(function(){ btn.textContent = old; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(md).then(done, function(){ alert('Не удалось скопировать'); });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = md; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch(e){ alert('Не удалось скопировать'); }
+      ta.remove();
+    }
+  });
+  document.getElementById('drawerExport').addEventListener('click', function(){
+    var blob = new Blob([JSON.stringify(loadNotes(), null, 2)], {type:'application/json'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'book-notes.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  /* ---------- старт ---------- */
+  renderHighlights();
+  renderDrawer();
+  window.addEventListener('storage', function(e){
+    if (e.key === NOTES_KEY){ renderHighlights(); renderDrawer(); }
+  });
 })();
 </script>
 </body>
